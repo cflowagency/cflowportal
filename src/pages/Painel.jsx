@@ -9,7 +9,7 @@ export default function Painel() {
   const { data, erro, carregando, recarregar } = useCarregar(async () => {
     const [clientes, posts, pend, bases] = await Promise.all([api.clientes(), api.todosPosts(), api.todasPendencias(), api.todasBases()])
     return { clientes, posts, pend, bases }
-  }, [])
+  }, [], 'painel')
   const [novo, setNovo] = useState(false)
   if (carregando && !data) return <Carregando />
   if (erro) return <Carregando erro={erro} />

@@ -10,7 +10,7 @@ export default function Pendencias({ c, souCliente }) {
   const { data, erro, carregando, recarregar } = useCarregar(async () => {
     const [pend, ev] = await Promise.all([api.pendencias(c.id), api.eventos(c.id)])
     return { pend, ev }
-  }, [c.id])
+  }, [c.id], 'pend')
   const [d, setD] = useState({ texto: '', com_quem: souCliente ? 'CFLOW' : 'Cliente', prazo: '' })
   const toast = useToast()
   if (carregando && !data) return <Carregando />

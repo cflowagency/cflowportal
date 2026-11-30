@@ -7,7 +7,7 @@ const PASTAS = ['Produtos e serviços', 'Bastidores', 'Equipe', 'Antes e depois'
 const CORES = ['purple', 'blue', 'red', 'pink', 'orange', 'green', 'cyan']
 
 export default function Fotos({ c }) {
-  const { data, erro, carregando, recarregar } = useCarregar(() => api.arquivos(c.id), [c.id])
+  const { data, erro, carregando, recarregar } = useCarregar(() => api.arquivos(c.id), [c.id], 'fotos')
   const [pasta, setPasta] = useState('Geral')
   const [aberta, setAberta] = useState(null)
   const [over, setOver] = useState(false)

@@ -1,4 +1,4 @@
-import { NavLink, useParams, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Icon } from './Icon.jsx'
 import { api } from '../lib/api.js'
 import { Avatar } from '../lib/ui.jsx'
@@ -24,6 +24,7 @@ export function Sidebar({ perfil, aberto, onTrocar }) {
               <NavLink to="/" className={() => (loc.pathname.startsWith('/c/') ? 'on' : '')}><Icon name="folder" />Clientes</NavLink>
               <NavLink to="/equipe" className={cls}><Icon name="users" />Equipe</NavLink>
             </>}
+        <NavLink to="/config" className={cls}><Icon name="settings" />Configurações</NavLink>
       </nav>
       <div className="side-foot">
         {api.modo === 'demo' && <>
@@ -34,11 +35,13 @@ export function Sidebar({ perfil, aberto, onTrocar }) {
           </div>
         </>}
         <div className="user">
-          <Avatar nome={perfil.nome} foto={perfil.foto_url} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontWeight: 600 }}>{perfil.nome}</div>
-            <small>{cliente ? 'Cliente' : perfil.funcao || 'Equipe CFLOW'}</small>
-          </div>
+          <Link to="/config" className="user-link" title="Configurações">
+            <Avatar nome={perfil.nome} foto={perfil.foto_url} />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 600 }}>{perfil.nome}</div>
+              <small>{cliente ? 'Cliente' : perfil.funcao || 'Equipe CFLOW'}</small>
+            </div>
+          </Link>
           {api.modo === 'real' && <button className="icon-only" onClick={() => api.sair()} aria-label="Sair" title="Sair"><Icon name="back" /></button>}
         </div>
       </div>

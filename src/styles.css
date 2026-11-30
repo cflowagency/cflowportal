@@ -294,3 +294,8 @@ textarea:focus{outline:none;border-color:var(--primary)}
 .mob-only{display:none}
 @media (max-width:900px){.mob-only{display:block}}
 .post-card{text-decoration:none}
+.formcol{display:flex;flex-direction:column;gap:12px;margin:0}
+.foto-edit{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.foto-edit .icon{width:72px;height:72px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;flex:none}
+.btn.busy{opacity:.7;pointer-events:none}
+.user-link{color:inherit;text-decoration:none;display:flex;align-items:center;gap:12px;min-width:0;flex:1}

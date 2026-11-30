@@ -6,7 +6,7 @@ import { TABS, PAGINAS_MODELO } from '../lib/constants.js'
 
 // abas de texto: estratégia, linha editorial, datas, stories, análises, identidade
 export default function Pagina({ c, aba, souCliente }) {
-  const { data, erro, carregando, recarregar } = useCarregar(() => api.pagina(c.id, aba), [c.id, aba])
+  const { data, erro, carregando, recarregar } = useCarregar(() => api.pagina(c.id, aba), [c.id, aba], 'pagina')
   const [edit, setEdit] = useState(false)
   const titulo = TABS.find(([k]) => k === aba)?.[1] || aba
   if (!PAGINAS_MODELO[aba]) return <Carregando erro="aba não encontrada" />

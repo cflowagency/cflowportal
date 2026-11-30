@@ -13,7 +13,16 @@ function ok({ data, error }) {
 
 function realApi() {
   const sb = createClient(URL, KEY)
-  const uid = async () => (await sb.auth.getUser()).data.user?.id
+  // getSession lê a sessão guardada no navegador (sem ida ao servidor)
+  const uid = async () => (await sb.auth.getSession()).data.session?.user?.id
+  const urls = new Map() // links temporários das artes já gerados
+
+  const assinar = async (caminhos) => {
+    const faltam = [...new Set(caminhos.filter((c) => c && !urls.has(c)))]
+    if (!faltam.length) return
+    const { data } = await sb.storage.from('arquivos').createSignedUrls(faltam, 3600)
+    data?.forEach((d, i) => d?.signedUrl && urls.set(faltam[i], d.signedUrl))
+  }
 
   const perfilAtual = async () => {
     const id = await uid()
@@ -24,7 +33,11 @@ function realApi() {
   const api = {
     modo: 'real',
     sessao: perfilAtual,
-    onAuth: (cb) => sb.auth.onAuthStateChange(() => cb()).data.subscription,
+    // o callback roda com a trava de login ativa; chamar o Supabase direto dentro dele trava o app
+    // (fica eternamente em "Carregando…"). Por isso adiamos com setTimeout.
+    onAuth: (cb) => sb.auth.onAuthStateChange((ev) => {
+      if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') setTimeout(cb, 0)
+    }).data.subscription,
     entrar: async (email, senha) => ok(await sb.auth.signInWithPassword({ email, password: senha })),
     esqueciSenha: async (email) => ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/nova-senha' })),
     novaSenha: async (senha) => ok(await sb.auth.updateUser({ password: senha })),
@@ -36,7 +49,11 @@ function realApi() {
     editarCliente: async (id, d) => ok(await sb.from('clientes').update(d).eq('id', id).select().single()),
 
     todosPosts: async () => ok(await sb.from('posts').select('*').order('data')),
-    posts: async (cid) => ok(await sb.from('posts').select('*').eq('cliente_id', cid).order('data')),
+    posts: async (cid) => {
+      const rows = ok(await sb.from('posts').select('*').eq('cliente_id', cid).order('data'))
+      await assinar(rows.filter((p) => !['texto', 'design'].includes(p.etapa)).map((p) => p.arte_url)).catch(() => {})
+      return rows
+    },
     criarPost: async (cid, d) => ok(await sb.from('posts').insert({ ...d, cliente_id: cid }).select().single()),
     editarPost: async (id, d) => ok(await sb.from('posts').update(d).eq('id', id).select().single()),
     aprovar: async (id) => ok(await sb.rpc('aprovar_post', { p_id: id })),
@@ -81,7 +98,17 @@ function realApi() {
       ok(await sb.storage.from('arquivos').upload(caminho, file))
       return ok(await sb.from('arquivos').insert({ cliente_id: cid, pasta, nome: file.name, caminho, enviado_por: await uid() }).select().single())
     },
-    urlArquivo: async (caminho) => (await sb.storage.from('arquivos').createSignedUrl(caminho, 3600)).data?.signedUrl,
+    urlArquivo: async (caminho) => { await assinar([caminho]); return urls.get(caminho) },
+    urlArquivoJa: (caminho) => urls.get(caminho),
+
+    // fotos de perfil e logos: pasta pública "fotos"
+    enviarFoto: async (pasta, file) => {
+      const img = await reduzir(file)
+      const caminho = `${pasta}/${Date.now()}.${img.type === 'image/png' ? 'png' : 'jpg'}`
+      ok(await sb.storage.from('fotos').upload(caminho, img, { contentType: img.type, cacheControl: '31536000' }))
+      return sb.storage.from('fotos').getPublicUrl(caminho).data.publicUrl
+    },
+    editarPerfil: async (id, d) => ok(await sb.from('perfis').update(d).eq('id', id).select().single()),
 
     equipe: async () => {
       const perfis = ok(await sb.from('perfis').select('*').in('papel', ['admin', 'equipe']).order('criado_em'))
@@ -101,6 +128,20 @@ function realApi() {
     },
   }
   return api
+}
+
+// diminui a foto antes de enviar (até 640px), para subir e abrir rápido
+export async function reduzir(file, max = 640) {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file
+  try {
+    const bmp = await createImageBitmap(file)
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
+    const cv = document.createElement('canvas')
+    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k)
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height)
+    const tipo = file.type === 'image/png' ? 'image/png' : 'image/jpeg'
+    return await new Promise((res) => cv.toBlob((b) => res(b ? new File([b], 'foto', { type: tipo }) : file), tipo, 0.86))
+  } catch { return file }
 }
 
 export const api = URL && KEY ? realApi() : demoApi()

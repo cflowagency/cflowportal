@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api } from './lib/api.js'
-import { ToastProvider, Carregando } from './lib/ui.jsx'
+import { ToastProvider, Carregando, esquecer } from './lib/ui.jsx'
 import { Sidebar, Topbar } from './components/Shell.jsx'
 import Login, { NovaSenha } from './pages/Login.jsx'
 import Painel from './pages/Painel.jsx'
 import Equipe from './pages/Equipe.jsx'
 import Cliente from './pages/Cliente.jsx'
+import Config from './pages/Config.jsx'
 
 export default function App() {
   const [perfil, setPerfil] = useState(undefined)
@@ -15,7 +16,7 @@ export default function App() {
   const nav = useNavigate()
 
   const carregar = () => api.sessao().then(setPerfil).catch(() => setPerfil(null))
-  useEffect(() => { carregar(); const s = api.onAuth(carregar); return () => s?.unsubscribe?.() }, [])
+  useEffect(() => { carregar(); const s = api.onAuth(() => { esquecer(); carregar() }); return () => s?.unsubscribe?.() }, [])
   useEffect(() => { setMenu(false); window.scrollTo(0, 0) }, [loc.pathname])
 
   if (perfil === undefined) return <Carregando />
@@ -38,6 +39,7 @@ export default function App() {
               <Route path="/" element={cliente ? <Navigate to={inicio} replace /> : <Painel />} />
               <Route path="/equipe" element={cliente ? <Navigate to={inicio} replace /> : <Equipe perfil={perfil} />} />
               <Route path="/c/:cid/:aba" element={<Cliente perfil={perfil} />} />
+              <Route path="/config" element={<Config key={perfil.id} perfil={perfil} onPerfil={carregar} />} />
               <Route path="*" element={<Navigate to={inicio} replace />} />
             </Routes>
           </main>

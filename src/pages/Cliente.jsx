@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { Icon } from '../components/Icon.jsx'
-import { useCarregar, Carregando, Modal, BotaoFechar, useToast } from '../lib/ui.jsx'
-import { TABS, grad, iniciais, precisaCliente } from '../lib/constants.js'
+import { useCarregar, Carregando, Modal, BotaoFechar, useToast, TrocarFoto } from '../lib/ui.jsx'
+import { TABS, grad, iniciais, precisaCliente, CORES } from '../lib/constants.js'
 import Inicio from '../tabs/Inicio.jsx'
 import Base from '../tabs/Base.jsx'
 import Calendario from '../tabs/Calendario.jsx'
@@ -16,8 +16,9 @@ export default function Cliente({ perfil }) {
   const { data, erro, carregando, recarregar } = useCarregar(async () => {
     const [cliente, posts, base] = await Promise.all([api.cliente(cid), api.posts(cid), api.base(cid)])
     return { cliente, posts, base }
-  }, [cid])
+  }, [cid], 'cliente')
   const [convite, setConvite] = useState(false)
+  const [config, setConfig] = useState(false)
   const souCliente = perfil.papel === 'cliente'
   if (carregando && !data) return <Carregando />
   if (erro || !data?.cliente) return <Carregando erro={erro || 'cliente não encontrado'} />
@@ -46,12 +47,14 @@ export default function Cliente({ perfil }) {
         </div>
         {!souCliente && <>
           <span className="pill">{aguardando} aguardando cliente</span>
+          <button className="btn sm" onClick={() => setConfig(true)}><Icon name="settings" />Configurações</button>
           {perfil.papel === 'admin' && <button className="btn sm" onClick={() => setConvite(true)}><Icon name="users" />Convidar cliente</button>}
         </>}
       </div>
       <div className={souCliente ? 'mob-only' : ''}>{tabs}</div>
       {conteudo}
       {convite && <ConviteCliente c={c} onClose={() => setConvite(false)} />}
+      {config && <ConfigCliente c={c} admin={perfil.papel === 'admin'} onClose={() => setConfig(false)} onSalvo={() => { setConfig(false); recarregar() }} />}
     </>
   )
 }
@@ -74,6 +77,57 @@ function ConviteCliente({ c, onClose }) {
         <label className="fld"><span>E-mail</span><input id="ccEmail" type="email" required value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} /></label>
         {erro && <p className="err">{erro}</p>}
         <div className="actions"><button className="btn pri"><Icon name="check" />Enviar convite</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function ConfigCliente({ c, admin, onClose, onSalvo }) {
+  const [d, setD] = useState({
+    nome: c.nome || '', nicho: c.nicho || '', contato: c.contato || '', cor: c.cor || 'purple', logo_url: c.logo_url || null,
+    meta_label: c.meta_label || '', meta_alvo: c.meta_alvo ?? '', meta_atual: c.meta_atual ?? '', trello_list_id: c.trello_list_id || '',
+  })
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const toast = useToast()
+  const set = (k) => (e) => setD({ ...d, [k]: e.target.value })
+  const num = (v) => (String(v).trim() === '' ? null : Number(String(v).replace(/\D/g, '')))
+  const trocarLogo = async (f) => { const url = await api.enviarFoto(`clientes/${c.id}`, f); setD((x) => ({ ...x, logo_url: url })) }
+  const salvar = async (e) => {
+    e.preventDefault(); setErro(''); setSalvando(true)
+    try {
+      const dados = { ...d, meta_alvo: num(d.meta_alvo), meta_atual: num(d.meta_atual), trello_list_id: d.trello_list_id.trim() || null }
+      if (!admin) delete dados.trello_list_id
+      await api.editarCliente(c.id, dados); toast('Cliente atualizado'); onSalvo()
+    } catch (er) { setErro(er.message) }
+    setSalvando(false)
+  }
+  return (
+    <Modal titulo="Configurações do cliente" onClose={onClose}>
+      <form className="side-r" onSubmit={salvar}>
+        <div style={{ display: 'flex', gap: 10 }}><div><span className="lbl">{c.nome}</span><h2 style={{ fontSize: 20, fontWeight: 700 }}>Configurações do cliente</h2></div><BotaoFechar onClick={onClose} /></div>
+        <fieldset className="fld"><legend>Logo</legend>
+          <TrocarFoto onEnviar={trocarLogo} rotulo={d.logo_url ? 'Trocar logo' : 'Colocar logo'}>
+            <div className="icon" style={grad(d.cor)}>{d.logo_url ? <img src={d.logo_url} alt="" /> : iniciais(d.nome)}</div>
+          </TrocarFoto>
+          {d.logo_url && <button type="button" className="btn sm ghost" style={{ alignSelf: 'flex-start', marginTop: 8 }} onClick={() => setD({ ...d, logo_url: null })}>Remover logo</button>}
+        </fieldset>
+        <label className="fld"><span>Nome da marca</span><input required value={d.nome} onChange={set('nome')} /></label>
+        <label className="fld"><span>Nicho</span><input value={d.nicho} onChange={set('nicho')} /></label>
+        <label className="fld"><span>Pessoa de contato</span><input value={d.contato} onChange={set('contato')} /></label>
+        <fieldset className="fld"><legend>Cor do cartão</legend>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{CORES.map((k) => (
+            <button type="button" key={k} onClick={() => setD({ ...d, cor: k })} aria-label={k} style={{ ...grad(k), width: 36, height: 36, borderRadius: 10, border: d.cor === k ? '2px solid var(--fg)' : '2px solid transparent' }} />
+          ))}</div>
+        </fieldset>
+        <label className="fld"><span>Meta (texto)</span><input value={d.meta_label} onChange={set('meta_label')} placeholder="Ex.: 3.200 seguidores até março" /></label>
+        <div className="cols" style={{ gap: 12 }}>
+          <label className="fld"><span>Meta em número</span><input inputMode="numeric" value={d.meta_alvo} onChange={set('meta_alvo')} /></label>
+          <label className="fld"><span>Número atual</span><input inputMode="numeric" value={d.meta_atual} onChange={set('meta_atual')} /></label>
+        </div>
+        {admin && <label className="fld"><span>Lista do Trello deste cliente (opcional)</span><input value={d.trello_list_id} onChange={set('trello_list_id')} placeholder="Deixe vazio para usar a lista padrão Design a fazer" /></label>}
+        {erro && <p className="err">{erro}</p>}
+        <div className="actions"><button className="btn pri" disabled={salvando}><Icon name="check" />{salvando ? 'Salvando…' : 'Salvar'}</button></div>
       </form>
     </Modal>
   )
