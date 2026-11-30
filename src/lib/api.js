@@ -3,6 +3,14 @@
 import { createClient } from '@supabase/supabase-js'
 import { demoApi } from './demo.js'
 
+// o link do e-mail (convite ou nova senha) chega com dados depois do #; o Supabase apaga
+// isso ao ler, então guardamos antes para poder mostrar o erro (ex.: link já usado)
+const HASH = typeof window !== 'undefined' ? window.location.hash : ''
+export function erroDoLink() {
+  const h = new URLSearchParams(HASH.replace(/^#/, ''))
+  return h.get('error_description') || h.get('error') || ''
+}
+
 const URL = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 
@@ -41,6 +49,7 @@ function realApi() {
     entrar: async (email, senha) => ok(await sb.auth.signInWithPassword({ email, password: senha })),
     esqueciSenha: async (email) => ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/nova-senha' })),
     novaSenha: async (senha) => ok(await sb.auth.updateUser({ password: senha })),
+    temSessao: async () => !!(await sb.auth.getSession()).data.session,
     sair: () => sb.auth.signOut(),
 
     clientes: async () => ok(await sb.from('clientes').select('*').order('nome')),
