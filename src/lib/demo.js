@@ -107,6 +107,9 @@ export function demoApi() {
     arquivos: (cid) => Promise.resolve(arquivos.filter((a) => a.cliente_id === cid)),
     enviarArquivo: (cid, pasta, file) => { const u = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''; const a = { id: id(), cliente_id: cid, pasta, nome: file.name, url: u, caminho: u }; arquivos.unshift(a); return Promise.resolve(a) },
     urlArquivo: (c) => Promise.resolve(c),
+    urlArquivoJa: (c) => c,
+    enviarFoto: (pasta, file) => Promise.resolve(URL.createObjectURL(file)),
+    editarPerfil: (pid, d) => { Object.assign(perfil, d); const m = equipe.find((x) => x.id === pid); if (m) Object.assign(m, d); ouvinte?.(); return espera(perfil) },
 
     equipe: () => espera(equipe),
     convidar: (d) => { equipe.push({ id: id(), nome: d.nome, funcao: d.funcao, papel: d.papel, clientes: d.clientes || [] }); return espera({ ok: true }) },

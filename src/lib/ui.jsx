@@ -12,13 +12,16 @@ export function ToastProvider({ children }) {
 }
 
 // carrega dados e permite recarregar
-export function useCarregar(fn, deps) {
-  const [st, setSt] = useState({ data: null, erro: null, carregando: true })
+const memoria = new Map()
+export const esquecer = () => memoria.clear()
+export function useCarregar(fn, deps, chave) {
+  const k = chave ? chave + '|' + deps.join('|') : null
+  const [st, setSt] = useState(() => ({ data: k ? memoria.get(k) ?? null : null, erro: null, carregando: true }))
   const [v, setV] = useState(0)
   useEffect(() => {
     let vivo = true
-    setSt((s) => ({ ...s, carregando: true }))
-    fn().then((data) => vivo && setSt({ data, erro: null, carregando: false }))
+    setSt((s) => ({ data: k ? memoria.get(k) ?? null : s.data, erro: null, carregando: true }))
+    fn().then((data) => { if (k) memoria.set(k, data); vivo && setSt({ data, erro: null, carregando: false }) })
       .catch((e) => vivo && setSt({ data: null, erro: e.message, carregando: false }))
     return () => { vivo = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -48,4 +51,25 @@ export const BotaoFechar = ({ onClick }) => <button type="button" className="x" 
 export function Avatar({ nome, foto, cor, size = 38 }) {
   const ini = (nome || '').split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return <div className="avatar" style={{ width: size, height: size, ...(cor ? { background: `var(--g-${cor})`, color: '#fff' } : {}) }}>{foto ? <img src={foto} alt="" /> : ini}</div>
+}
+
+// escolher e enviar uma foto nova (perfil ou logo)
+export function TrocarFoto({ children, onEnviar, rotulo = 'Trocar foto' }) {
+  const [enviando, setEnviando] = useState(false)
+  const toast = useToast()
+  const escolher = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    if (!f.type.startsWith('image/')) { toast('Escolha uma imagem (JPG ou PNG)'); return }
+    setEnviando(true)
+    try { await onEnviar(f) } catch (er) { toast(er.message) }
+    setEnviando(false)
+  }
+  return (
+    <div className="foto-edit">
+      {children}
+      <label className={`btn sm ${enviando ? 'busy' : ''}`}><Icon name="upload" />{enviando ? 'Enviando…' : rotulo}
+        <input type="file" accept="image/*" hidden disabled={enviando} onChange={escolher} /></label>
+    </div>
+  )
 }

@@ -5,7 +5,7 @@ import { Modal, BotaoFechar, useToast } from '../lib/ui.jsx'
 import { etapaNome, etapaCls, precisaCliente, ORDEM, grad, fmtData } from '../lib/constants.js'
 
 function useArte(caminho) {
-  const [url, setUrl] = useState(null)
+  const [url, setUrl] = useState(() => (caminho ? api.urlArquivoJa(caminho) || null : null))
   useEffect(() => { let v = true; if (caminho) api.urlArquivo(caminho).then((u) => v && setUrl(u)); else setUrl(null); return () => { v = false } }, [caminho])
   return url
 }

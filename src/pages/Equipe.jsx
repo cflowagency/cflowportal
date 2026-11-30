@@ -1,14 +1,15 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { Icon } from '../components/Icon.jsx'
-import { useCarregar, Carregando, Modal, BotaoFechar, useToast, Avatar } from '../lib/ui.jsx'
+import { useCarregar, Carregando, Modal, BotaoFechar, useToast, Avatar, TrocarFoto } from '../lib/ui.jsx'
 import { FUNCOES, CORES } from '../lib/constants.js'
 
 export default function Equipe({ perfil }) {
   const { data, erro, carregando, recarregar } = useCarregar(async () => {
     const [equipe, clientes] = await Promise.all([api.equipe(), api.clientes()])
     return { equipe, clientes }
-  }, [])
+  }, [], 'equipe')
   const [modal, setModal] = useState(null) // {membro?}
   const admin = perfil.papel === 'admin'
   if (carregando && !data) return <Carregando />
@@ -34,7 +35,8 @@ export default function Equipe({ perfil }) {
               <span><Icon name="folder" />{m.papel === 'admin' ? 'Todos os clientes' : `${m.clientes.length} ${m.clientes.length === 1 ? 'cliente' : 'clientes'}`}</span>
               {m.papel !== 'admin' && <div className="chips">{m.clientes.map((id) => <span key={id} className="chip">{nomeCli(id)}</span>)}</div>}
             </div>
-            {admin && m.id !== perfil.id && <button className="btn sm ghost" onClick={() => setModal({ membro: m })}>Editar acesso</button>}
+            {m.id === perfil.id ? <Link className="btn sm ghost" to="/config">Editar meu perfil e foto</Link>
+              : admin && <button className="btn sm ghost" onClick={() => setModal({ membro: m })}>Editar acesso e foto</button>}
           </section>
         ))}
         {admin && <button className="card tile add" style={{ minHeight: 220 }} onClick={() => setModal({})}><Icon name="plus" /><span>Adicionar pessoa</span></button>}
@@ -66,6 +68,10 @@ function MembroModal({ membro, clientes, onClose, onSalvo }) {
     <Modal titulo={membro ? 'Editar acesso' : 'Adicionar pessoa'} onClose={onClose}>
       <form className="side-r" onSubmit={salvar}>
         <div style={{ display: 'flex', gap: 10 }}><div><span className="lbl">Equipe</span><h2 style={{ fontSize: 20, fontWeight: 700 }}>{membro ? `Editar acesso de ${membro.nome}` : 'Adicionar pessoa'}</h2></div><BotaoFechar onClick={onClose} /></div>
+        {membro && <fieldset className="fld"><legend>Foto</legend>
+          <TrocarFoto onEnviar={async (f) => { const url = await api.enviarFoto(`perfis/${membro.id}`, f); await api.editarPerfil(membro.id, { foto_url: url }); setD((x) => ({ ...x, foto_url: url })); toast('Foto atualizada') }}>
+            <Avatar nome={membro.nome} foto={d.foto_url ?? membro.foto_url} size={64} />
+          </TrocarFoto></fieldset>}
         {!membro && <>
           <label className="fld"><span>Nome</span><input id="mNome" required value={d.nome} onChange={(e) => setD({ ...d, nome: e.target.value })} /></label>
           <label className="fld"><span>E-mail</span><input id="mEmail" type="email" required value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} placeholder="nome@email.com" /></label>
