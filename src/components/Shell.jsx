@@ -1,0 +1,57 @@
+import { NavLink, useParams, useLocation } from 'react-router-dom'
+import { Icon } from './Icon.jsx'
+import { api } from '../lib/api.js'
+import { Avatar } from '../lib/ui.jsx'
+import { TABS } from '../lib/constants.js'
+
+const Logo = () => <div className="logo"><span>C<b>FLOW</b></span></div>
+
+export function Sidebar({ perfil, aberto, onTrocar }) {
+  const cliente = perfil.papel === 'cliente'
+  const loc = useLocation()
+  const cls = ({ isActive }) => (isActive ? 'on' : '')
+  return (
+    <aside className={`side ${aberto ? 'open' : ''}`}>
+      <Logo />
+      <div className="menu-lbl">{cliente ? 'Seu espaço' : 'Menu'}</div>
+      <nav className="nav">
+        {cliente
+          ? TABS.map(([k, l, i]) => (
+              <NavLink key={k} to={`/c/${perfil.cliente_id}/${k}`} className={cls}><Icon name={i} />{l}</NavLink>
+            ))
+          : <>
+              <NavLink to="/" end className={cls}><Icon name="home" />Painel</NavLink>
+              <NavLink to="/" className={() => (loc.pathname.startsWith('/c/') ? 'on' : '')}><Icon name="folder" />Clientes</NavLink>
+              <NavLink to="/equipe" className={cls}><Icon name="users" />Equipe</NavLink>
+            </>}
+      </nav>
+      <div className="side-foot">
+        {api.modo === 'demo' && <>
+          <div className="menu-lbl" style={{ padding: '0 4px' }}>Ver como</div>
+          <div className="role" role="group" aria-label="Ver como">
+            <button className={!cliente ? 'on' : ''} onClick={() => onTrocar('admin')}>Equipe</button>
+            <button className={cliente ? 'on' : ''} onClick={() => onTrocar('cliente')}>Cliente</button>
+          </div>
+        </>}
+        <div className="user">
+          <Avatar nome={perfil.nome} foto={perfil.foto_url} />
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={{ fontWeight: 600 }}>{perfil.nome}</div>
+            <small>{cliente ? 'Cliente' : perfil.funcao || 'Equipe CFLOW'}</small>
+          </div>
+          {api.modo === 'real' && <button className="icon-only" onClick={() => api.sair()} aria-label="Sair" title="Sair"><Icon name="back" /></button>}
+        </div>
+      </div>
+    </aside>
+  )
+}
+
+export function Topbar({ onMenu }) {
+  return (
+    <header className="topbar">
+      <button className="icon-btn" onClick={onMenu} aria-label="Abrir menu"><Icon name="menu" /></button>
+      <Logo />
+      <span style={{ width: 40 }} />
+    </header>
+  )
+}

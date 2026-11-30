@@ -1,0 +1,219 @@
+-- CFLOW Portal: banco de dados (Supabase / Postgres)
+-- Rode este arquivo inteiro no SQL Editor do Supabase, uma vez.
+
+create extension if not exists "pgcrypto";
+
+-- ---------- tabelas ----------
+create table public.clientes (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  nicho text not null default '',
+  cor text not null default 'purple',          -- purple | blue | red | pink | orange | green | cyan
+  logo_url text,
+  contato text default '',
+  meta_label text default '',
+  meta_alvo integer,
+  meta_atual integer,
+  trello_list_id text,                         -- lista "Design a fazer" deste cliente (opcional)
+  criado_em timestamptz not null default now()
+);
+
+create table public.perfis (
+  id uuid primary key references auth.users(id) on delete cascade,
+  nome text not null default '',
+  funcao text default '',
+  papel text not null default 'equipe' check (papel in ('admin','equipe','cliente')),
+  cliente_id uuid references public.clientes(id) on delete set null, -- só para papel = cliente
+  foto_url text,
+  criado_em timestamptz not null default now()
+);
+
+create table public.equipe_clientes (
+  perfil_id uuid references public.perfis(id) on delete cascade,
+  cliente_id uuid references public.clientes(id) on delete cascade,
+  primary key (perfil_id, cliente_id)
+);
+
+create table public.base_blocos (
+  cliente_id uuid references public.clientes(id) on delete cascade,
+  bloco text not null,                         -- negocio, servicos, publico, persona, ...
+  campos jsonb not null default '[]'::jsonb,   -- [["Título","Valor"], ...]
+  atualizado_em timestamptz not null default now(),
+  primary key (cliente_id, bloco)
+);
+
+create table public.posts (
+  id uuid primary key default gen_random_uuid(),
+  cliente_id uuid not null references public.clientes(id) on delete cascade,
+  data date not null,
+  tipo text not null default 'Carrossel' check (tipo in ('Carrossel','Estático','Reels')),
+  titulo text not null,
+  legenda text not null default '',
+  etapa text not null default 'texto' check (etapa in ('texto','design','arte','aprovado','agendado','publicado')),
+  ajuste text not null default '',             -- preenchido quando o cliente pede ajuste
+  arte_url text,
+  trello_card_url text,
+  criado_em timestamptz not null default now()
+);
+
+create table public.post_eventos (
+  id bigserial primary key,
+  post_id uuid not null references public.posts(id) on delete cascade,
+  cliente_id uuid not null references public.clientes(id) on delete cascade,
+  tipo text not null,                          -- aprovou_texto, aprovou_arte, pediu_ajuste, reenviou, arte_enviada, agendou
+  texto text default '',
+  autor_id uuid references public.perfis(id),
+  criado_em timestamptz not null default now()
+);
+
+create table public.pendencias (
+  id uuid primary key default gen_random_uuid(),
+  cliente_id uuid not null references public.clientes(id) on delete cascade,
+  texto text not null,
+  com_quem text not null default 'Cliente' check (com_quem in ('Cliente','CFLOW')),
+  prazo date,
+  feito boolean not null default false,
+  criado_em timestamptz not null default now()
+);
+
+-- páginas de texto das abas (estratégia, linha editorial, datas, stories, análises, identidade)
+create table public.paginas (
+  cliente_id uuid references public.clientes(id) on delete cascade,
+  aba text not null,
+  secoes jsonb not null default '[]'::jsonb,   -- [{"titulo":"...","texto":"..."}]
+  atualizado_em timestamptz not null default now(),
+  primary key (cliente_id, aba)
+);
+
+create table public.arquivos (
+  id uuid primary key default gen_random_uuid(),
+  cliente_id uuid not null references public.clientes(id) on delete cascade,
+  pasta text not null default 'Geral',
+  nome text not null,
+  caminho text not null,                       -- caminho no bucket "arquivos"
+  enviado_por uuid references public.perfis(id),
+  criado_em timestamptz not null default now()
+);
+
+-- ---------- quem pode ver o quê ----------
+create or replace function public.meu_papel() returns text
+language sql stable security definer set search_path = public as
+$$ select papel from public.perfis where id = auth.uid() $$;
+
+create or replace function public.pode_ver_cliente(cid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.perfis p
+    where p.id = auth.uid()
+      and ( p.papel = 'admin'
+         or (p.papel = 'cliente' and p.cliente_id = cid)
+         or (p.papel = 'equipe' and exists (select 1 from public.equipe_clientes ec where ec.perfil_id = p.id and ec.cliente_id = cid)) )
+  )
+$$;
+
+create or replace function public.e_da_cflow() returns boolean
+language sql stable security definer set search_path = public as
+$$ select coalesce((select papel in ('admin','equipe') from public.perfis where id = auth.uid()), false) $$;
+
+alter table public.clientes enable row level security;
+alter table public.perfis enable row level security;
+alter table public.equipe_clientes enable row level security;
+alter table public.base_blocos enable row level security;
+alter table public.posts enable row level security;
+alter table public.post_eventos enable row level security;
+alter table public.pendencias enable row level security;
+alter table public.paginas enable row level security;
+alter table public.arquivos enable row level security;
+
+-- clientes
+create policy "ver clientes" on public.clientes for select using (public.pode_ver_cliente(id));
+create policy "admin cria clientes" on public.clientes for insert with check (public.meu_papel() = 'admin');
+create policy "cflow edita clientes" on public.clientes for update using (public.e_da_cflow() and public.pode_ver_cliente(id));
+
+-- perfis
+create policy "ver o próprio perfil e a equipe" on public.perfis for select
+  using (id = auth.uid() or public.e_da_cflow());
+create policy "editar o próprio perfil" on public.perfis for update using (id = auth.uid() or public.meu_papel() = 'admin');
+
+-- equipe_clientes
+create policy "cflow vê vínculos" on public.equipe_clientes for select using (public.e_da_cflow());
+create policy "admin gerencia vínculos" on public.equipe_clientes for all using (public.meu_papel() = 'admin') with check (public.meu_papel() = 'admin');
+
+-- base, pendências, páginas: todos que veem o cliente leem; base e pendências o cliente também edita
+create policy "ver base" on public.base_blocos for select using (public.pode_ver_cliente(cliente_id));
+create policy "editar base" on public.base_blocos for all using (public.pode_ver_cliente(cliente_id)) with check (public.pode_ver_cliente(cliente_id));
+
+create policy "ver pendências" on public.pendencias for select using (public.pode_ver_cliente(cliente_id));
+create policy "editar pendências" on public.pendencias for all using (public.pode_ver_cliente(cliente_id)) with check (public.pode_ver_cliente(cliente_id));
+
+create policy "ver páginas" on public.paginas for select using (public.pode_ver_cliente(cliente_id));
+create policy "cflow edita páginas" on public.paginas for all using (public.e_da_cflow() and public.pode_ver_cliente(cliente_id)) with check (public.e_da_cflow() and public.pode_ver_cliente(cliente_id));
+
+-- posts: cliente só lê; mudanças de etapa do cliente passam pelas funções abaixo
+create policy "ver posts" on public.posts for select using (public.pode_ver_cliente(cliente_id));
+create policy "cflow edita posts" on public.posts for all using (public.e_da_cflow() and public.pode_ver_cliente(cliente_id)) with check (public.e_da_cflow() and public.pode_ver_cliente(cliente_id));
+
+create policy "ver histórico" on public.post_eventos for select using (public.pode_ver_cliente(cliente_id));
+
+create policy "ver arquivos" on public.arquivos for select using (public.pode_ver_cliente(cliente_id));
+create policy "enviar arquivos" on public.arquivos for insert with check (public.pode_ver_cliente(cliente_id));
+
+-- ---------- fluxo de aprovação ----------
+create or replace function public.aprovar_post(p_id uuid) returns public.posts
+language plpgsql security definer set search_path = public as $$
+declare p public.posts;
+begin
+  select * into p from public.posts where id = p_id for update;
+  if p.id is null or not public.pode_ver_cliente(p.cliente_id) then raise exception 'sem acesso'; end if;
+  if p.ajuste <> '' then raise exception 'post com ajuste pendente'; end if;
+  if p.etapa = 'texto' then
+    update public.posts set etapa = 'design' where id = p_id returning * into p;
+    insert into public.post_eventos(post_id, cliente_id, tipo, autor_id) values (p_id, p.cliente_id, 'aprovou_texto', auth.uid());
+  elsif p.etapa = 'arte' then
+    update public.posts set etapa = 'aprovado' where id = p_id returning * into p;
+    insert into public.post_eventos(post_id, cliente_id, tipo, autor_id) values (p_id, p.cliente_id, 'aprovou_arte', auth.uid());
+  else
+    raise exception 'este post não está aguardando aprovação';
+  end if;
+  return p;
+end $$;
+
+create or replace function public.pedir_ajuste(p_id uuid, p_texto text) returns public.posts
+language plpgsql security definer set search_path = public as $$
+declare p public.posts;
+begin
+  select * into p from public.posts where id = p_id for update;
+  if p.id is null or not public.pode_ver_cliente(p.cliente_id) then raise exception 'sem acesso'; end if;
+  if p.etapa not in ('texto','arte') then raise exception 'este post não está aguardando aprovação'; end if;
+  if coalesce(trim(p_texto),'') = '' then raise exception 'escreva o que quer mudar'; end if;
+  update public.posts set ajuste = p_texto where id = p_id returning * into p;
+  insert into public.post_eventos(post_id, cliente_id, tipo, texto, autor_id) values (p_id, p.cliente_id, 'pediu_ajuste', p_texto, auth.uid());
+  return p;
+end $$;
+
+grant execute on function public.aprovar_post(uuid) to authenticated;
+grant execute on function public.pedir_ajuste(uuid, text) to authenticated;
+
+-- ---------- perfil criado junto com o usuário ----------
+create or replace function public.novo_usuario() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.perfis (id, nome, funcao, papel, cliente_id)
+  values (new.id,
+          coalesce(new.raw_user_meta_data->>'nome', split_part(new.email,'@',1)),
+          coalesce(new.raw_user_meta_data->>'funcao',''),
+          coalesce(new.raw_user_meta_data->>'papel','equipe'),
+          nullif(new.raw_user_meta_data->>'cliente_id','')::uuid);
+  return new;
+end $$;
+
+create trigger ao_criar_usuario after insert on auth.users
+  for each row execute function public.novo_usuario();
+
+-- ---------- fotos e materiais (Storage) ----------
+insert into storage.buckets (id, name, public) values ('arquivos','arquivos', false) on conflict do nothing;
+-- caminho do arquivo começa com o id do cliente: <cliente_id>/<pasta>/<nome>
+create policy "ver arquivos do cliente" on storage.objects for select
+  using (bucket_id = 'arquivos' and public.pode_ver_cliente(((storage.foldername(name))[1])::uuid));
+create policy "enviar arquivos do cliente" on storage.objects for insert
+  with check (bucket_id = 'arquivos' and public.pode_ver_cliente(((storage.foldername(name))[1])::uuid));
