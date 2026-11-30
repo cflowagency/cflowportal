@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { Icon } from '../components/Icon.jsx'
+import { api } from './api.js'
 
 // aviso rápido no rodapé
 const ToastCtx = createContext(() => {})
@@ -70,6 +71,36 @@ export function TrocarFoto({ children, onEnviar, rotulo = 'Trocar foto' }) {
       {children}
       <label className={`btn sm ${enviando ? 'busy' : ''}`}><Icon name="upload" />{enviando ? 'Enviando…' : rotulo}
         <input type="file" accept="image/*" hidden disabled={enviando} onChange={escolher} /></label>
+    </div>
+  )
+}
+
+// gera o link de acesso de alguém (criar/trocar senha) para mandar pelo WhatsApp
+export function LinkAcesso({ pessoa }) {
+  const [msg, setMsg] = useState('')
+  const [gerando, setGerando] = useState(false)
+  const toast = useToast()
+  const gerar = async () => {
+    setGerando(true)
+    try {
+      const link = await api.linkAcesso(pessoa.id)
+      const primeiro = (pessoa.nome || '').split(' ')[0]
+      const texto = `Oi${primeiro ? ', ' + primeiro : ''}! Aqui está seu acesso ao portal da CFLOW: ${link}\n\nÉ só clicar e criar sua senha. O link funciona uma vez e vale por 1 hora.`
+      setMsg(texto)
+      try { await navigator.clipboard.writeText(texto); toast('Link copiado. É só colar no WhatsApp.') } catch { /* sem permissão: a pessoa copia pela caixa */ }
+    } catch (e) { toast(e.message) }
+    setGerando(false)
+  }
+  return (
+    <div className="link-acesso">
+      <button type="button" className="btn sm" disabled={gerando} onClick={gerar}><Icon name="msg" />{gerando ? 'Gerando…' : msg ? 'Gerar outro link' : 'Link de acesso'}</button>
+      {msg && <>
+        <textarea readOnly value={msg} onFocus={(e) => e.target.select()} rows={4} />
+        <div className="actions">
+          <button type="button" className="btn sm" onClick={() => navigator.clipboard.writeText(msg).then(() => toast('Copiado')).catch(() => toast('Selecione o texto e copie'))}>Copiar</button>
+          <a className="btn sm pri" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>Abrir no WhatsApp</a>
+        </div>
+      </>}
     </div>
   )
 }

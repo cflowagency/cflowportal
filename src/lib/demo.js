@@ -66,7 +66,7 @@ export function demoApi() {
     trocarPapel: (p) => { perfil = PERFIS[p]; ouvinte?.() },
     sessao: () => espera(perfil),
     onAuth: (cb) => { ouvinte = cb; return { unsubscribe() {} } },
-    entrar: () => espera(true), sair: () => espera(true), esqueciSenha: () => espera(true), novaSenha: () => espera(true),
+    entrar: () => espera(true), sair: () => espera(true), esqueciSenha: () => espera(true), novaSenha: () => espera(true), temSessao: () => espera(true),
 
     clientes: () => espera(perfil.papel === 'cliente' ? clientes.filter((c) => c.id === perfil.cliente_id) : clientes),
     cliente: (cid) => espera(clientes.find((c) => c.id === cid)),
@@ -113,6 +113,8 @@ export function demoApi() {
 
     equipe: () => espera(equipe),
     convidar: (d) => { equipe.push({ id: id(), nome: d.nome, funcao: d.funcao, papel: d.papel, clientes: d.clientes || [] }); return espera({ ok: true }) },
+    linkAcesso: () => espera(window.location.origin + '/nova-senha#demo'),
+    acessosDoCliente: () => espera([{ id: 'u-juliana', nome: 'Juliana', foto_url: null }]),
     editarAcesso: (pid, d) => espera(Object.assign(equipe.find((m) => m.id === pid), d)),
   }
 }

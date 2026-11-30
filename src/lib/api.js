@@ -3,6 +3,14 @@
 import { createClient } from '@supabase/supabase-js'
 import { demoApi } from './demo.js'
 
+// o link do e-mail (convite ou nova senha) chega com dados depois do #; o Supabase apaga
+// isso ao ler, então guardamos antes para poder mostrar o erro (ex.: link já usado)
+const HASH = typeof window !== 'undefined' ? window.location.hash : ''
+export function erroDoLink() {
+  const h = new URLSearchParams(HASH.replace(/^#/, ''))
+  return h.get('error_description') || h.get('error') || ''
+}
+
 const URL = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 
@@ -41,6 +49,7 @@ function realApi() {
     entrar: async (email, senha) => ok(await sb.auth.signInWithPassword({ email, password: senha })),
     esqueciSenha: async (email) => ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/nova-senha' })),
     novaSenha: async (senha) => ok(await sb.auth.updateUser({ password: senha })),
+    temSessao: async () => !!(await sb.auth.getSession()).data.session,
     sair: () => sb.auth.signOut(),
 
     clientes: async () => ok(await sb.from('clientes').select('*').order('nome')),
@@ -120,6 +129,12 @@ function realApi() {
       if (error || data?.erro) throw new Error(data?.erro || error.message)
       return data
     },
+    linkAcesso: async (perfilId) => {
+      const { data, error } = await sb.functions.invoke('link-acesso', { body: { perfil_id: perfilId, redirect: window.location.origin + '/nova-senha' } })
+      if (error || data?.erro) throw new Error(data?.erro || 'Não deu para gerar o link agora. Tente de novo.')
+      return data.link
+    },
+    acessosDoCliente: async (cid) => ok(await sb.from('perfis').select('id, nome, foto_url').eq('papel', 'cliente').eq('cliente_id', cid).order('criado_em')),
     editarAcesso: async (id, { papel, funcao, clientes }) => {
       ok(await sb.from('perfis').update({ papel, funcao }).eq('id', id))
       ok(await sb.from('equipe_clientes').delete().eq('perfil_id', id))

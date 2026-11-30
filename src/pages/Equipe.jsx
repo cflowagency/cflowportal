@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { Icon } from '../components/Icon.jsx'
-import { useCarregar, Carregando, Modal, BotaoFechar, useToast, Avatar, TrocarFoto } from '../lib/ui.jsx'
+import { useCarregar, Carregando, Modal, BotaoFechar, useToast, Avatar, TrocarFoto, LinkAcesso } from '../lib/ui.jsx'
 import { FUNCOES, CORES } from '../lib/constants.js'
 
 export default function Equipe({ perfil }) {
@@ -36,13 +36,13 @@ export default function Equipe({ perfil }) {
               {m.papel !== 'admin' && <div className="chips">{m.clientes.map((id) => <span key={id} className="chip">{nomeCli(id)}</span>)}</div>}
             </div>
             {m.id === perfil.id ? <Link className="btn sm ghost" to="/config">Editar meu perfil e foto</Link>
-              : admin && <button className="btn sm ghost" onClick={() => setModal({ membro: m })}>Editar acesso e foto</button>}
+              : admin && <><button className="btn sm ghost" onClick={() => setModal({ membro: m })}>Editar acesso e foto</button><LinkAcesso pessoa={m} /></>}
           </section>
         ))}
         {admin && <button className="card tile add" style={{ minHeight: 220 }} onClick={() => setModal({})}><Icon name="plus" /><span>Adicionar pessoa</span></button>}
       </div>
       <section className="card pad box"><span className="lbl">Como funciona</span>
-        <ul className="list"><li>Você adiciona a pessoa com nome, função e e-mail.</li><li>Ela recebe um convite por e-mail para criar a senha.</li><li>Admin vê todos os clientes. Equipe vê só os clientes marcados.</li><li>Os clientes nunca veem a área da equipe, só o próprio espaço.</li></ul>
+        <ul className="list"><li>Você adiciona a pessoa com nome, função e e-mail.</li><li>Depois, clique em Link de acesso no cartão dela e mande pelo WhatsApp. Ela clica e cria a senha.</li><li>Admin vê todos os clientes. Equipe vê só os clientes marcados.</li><li>Os clientes nunca veem a área da equipe, só o próprio espaço.</li></ul>
       </section>
       {modal && <MembroModal membro={modal.membro} clientes={clientes} onClose={() => setModal(null)} onSalvo={() => { setModal(null); recarregar() }} />}
     </>
@@ -59,7 +59,7 @@ function MembroModal({ membro, clientes, onClose, onSalvo }) {
     e.preventDefault(); setErro(''); setEnviando(true)
     try {
       if (membro) { await api.editarAcesso(membro.id, d); toast('Acesso atualizado') }
-      else { await api.convidar(d); toast(`${d.nome} adicionada. Convite enviado para ${d.email}.`) }
+      else { await api.convidar(d); toast(`${d.nome} adicionada. Agora clique em Link de acesso no cartão dela e mande pelo WhatsApp.`) }
       onSalvo()
     } catch (er) { setErro(er.message) }
     setEnviando(false)
@@ -85,7 +85,7 @@ function MembroModal({ membro, clientes, onClose, onSalvo }) {
           {clientes.map((c) => <label className="opt" key={c.id}><input type="checkbox" checked={d.clientes.includes(c.id)} onChange={() => marcar(c.id)} /> {c.nome} <span className="note">· {c.nicho}</span></label>)}
         </fieldset>}
         {erro && <p className="err">{erro}</p>}
-        <div className="actions"><button className="btn pri" disabled={enviando}><Icon name="check" />{membro ? 'Salvar' : 'Adicionar e enviar convite'}</button></div>
+        <div className="actions"><button className="btn pri" disabled={enviando}><Icon name="check" />{membro ? 'Salvar' : 'Adicionar pessoa'}</button></div>
       </form>
     </Modal>
   )

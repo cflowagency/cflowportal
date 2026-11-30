@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { api } from '../lib/api.js'
+import { useEffect, useState } from 'react'
+import { api, erroDoLink } from '../lib/api.js'
 import { useToast } from '../lib/ui.jsx'
 
 export default function Login() {
@@ -37,11 +37,41 @@ export default function Login() {
 export function NovaSenha() {
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
+  const [sessao, setSessao] = useState(null) // null = verificando
+  const [email, setEmail] = useState('')
+  const [enviado, setEnviado] = useState(false)
+  const [salvando, setSalvando] = useState(false)
+  useEffect(() => { if (erroDoLink()) setSessao(false); else api.temSessao().then(setSessao).catch(() => setSessao(false)) }, [])
+
   const salvar = async (e) => {
-    e.preventDefault()
+    e.preventDefault(); setErro('')
     if (senha.length < 8) { setErro('Use pelo menos 8 caracteres.'); return }
-    try { await api.novaSenha(senha); window.location.href = '/' } catch (er) { setErro(er.message) }
+    setSalvando(true)
+    try { await api.novaSenha(senha); window.location.href = '/' }
+    catch (er) { if (/session/i.test(er.message)) setSessao(false); else setErro(er.message) }
+    setSalvando(false)
   }
+  const novoLink = async (e) => {
+    e.preventDefault(); setErro('')
+    try { await api.esqueciSenha(email.trim()); setEnviado(true) } catch (er) { setErro(er.message) }
+  }
+
+  if (sessao === null) return <div className="login"><div className="card pad"><p className="sub">Abrindo seu link…</p></div></div>
+  if (!sessao) return (
+    <div className="login">
+      <form className="card pad" onSubmit={novoLink}>
+        <div className="logo" style={{ padding: 0 }}><span>C<b>FLOW</b></span></div>
+        <div><h1 className="h1" style={{ fontSize: 24 }}>Esse link não vale mais</h1>
+          <p className="sub">Links de convite e de senha só funcionam uma vez e por pouco tempo. Às vezes o próprio e-mail abre o link antes de você. Coloque seu e-mail que mandamos um link novo na hora.</p></div>
+        {enviado ? <p className="sub" style={{ color: 'var(--fg)' }}>Pronto! Abra o e-mail mais recente que enviamos e clique no link para criar sua senha.</p> : <>
+          <label className="fld"><span>E-mail</span><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          {erro && <p className="err">{erro}</p>}
+          <button className="btn pri">Enviar link novo</button>
+        </>}
+        <a className="btn ghost sm" href="/" style={{ textDecoration: 'none', color: 'var(--fg)' }}>Voltar para entrar</a>
+      </form>
+    </div>
+  )
   return (
     <div className="login">
       <form className="card pad" onSubmit={salvar}>
@@ -49,7 +79,7 @@ export function NovaSenha() {
         <div><h1 className="h1" style={{ fontSize: 24 }}>Crie sua senha</h1><p className="sub">Você vai usar essa senha para entrar no portal.</p></div>
         <label className="fld"><span>Nova senha</span><input id="nova" type="password" autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
         {erro && <p className="err">{erro}</p>}
-        <button className="btn pri">Salvar e entrar</button>
+        <button className="btn pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar e entrar'}</button>
       </form>
     </div>
   )
