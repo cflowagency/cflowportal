@@ -33,7 +33,11 @@ function realApi() {
   const api = {
     modo: 'real',
     sessao: perfilAtual,
-    onAuth: (cb) => sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') cb() }).data.subscription,
+    // o callback roda com a trava de login ativa; chamar o Supabase direto dentro dele trava o app
+    // (fica eternamente em "Carregando…"). Por isso adiamos com setTimeout.
+    onAuth: (cb) => sb.auth.onAuthStateChange((ev) => {
+      if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') setTimeout(cb, 0)
+    }).data.subscription,
     entrar: async (email, senha) => ok(await sb.auth.signInWithPassword({ email, password: senha })),
     esqueciSenha: async (email) => ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/nova-senha' })),
     novaSenha: async (senha) => ok(await sb.auth.updateUser({ password: senha })),
