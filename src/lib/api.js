@@ -1,0 +1,106 @@
+// Camada de dados. Com VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY usa o Supabase;
+// sem elas, abre em modo demonstração com dados de exemplo (nada é salvo).
+import { createClient } from '@supabase/supabase-js'
+import { demoApi } from './demo.js'
+
+const URL = import.meta.env.VITE_SUPABASE_URL
+const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+
+function ok({ data, error }) {
+  if (error) throw new Error(error.message)
+  return data
+}
+
+function realApi() {
+  const sb = createClient(URL, KEY)
+  const uid = async () => (await sb.auth.getUser()).data.user?.id
+
+  const perfilAtual = async () => {
+    const id = await uid()
+    if (!id) return null
+    return ok(await sb.from('perfis').select('*').eq('id', id).single())
+  }
+
+  const api = {
+    modo: 'real',
+    sessao: perfilAtual,
+    onAuth: (cb) => sb.auth.onAuthStateChange(() => cb()).data.subscription,
+    entrar: async (email, senha) => ok(await sb.auth.signInWithPassword({ email, password: senha })),
+    esqueciSenha: async (email) => ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/nova-senha' })),
+    novaSenha: async (senha) => ok(await sb.auth.updateUser({ password: senha })),
+    sair: () => sb.auth.signOut(),
+
+    clientes: async () => ok(await sb.from('clientes').select('*').order('nome')),
+    cliente: async (id) => ok(await sb.from('clientes').select('*').eq('id', id).single()),
+    criarCliente: async (d) => ok(await sb.from('clientes').insert(d).select().single()),
+    editarCliente: async (id, d) => ok(await sb.from('clientes').update(d).eq('id', id).select().single()),
+
+    todosPosts: async () => ok(await sb.from('posts').select('*').order('data')),
+    posts: async (cid) => ok(await sb.from('posts').select('*').eq('cliente_id', cid).order('data')),
+    criarPost: async (cid, d) => ok(await sb.from('posts').insert({ ...d, cliente_id: cid }).select().single()),
+    editarPost: async (id, d) => ok(await sb.from('posts').update(d).eq('id', id).select().single()),
+    aprovar: async (id) => ok(await sb.rpc('aprovar_post', { p_id: id })),
+    pedirAjuste: async (id, texto) => ok(await sb.rpc('pedir_ajuste', { p_id: id, p_texto: texto })),
+    registrar: async (post, tipo, texto = '') =>
+      ok(await sb.from('post_eventos').insert({ post_id: post.id, cliente_id: post.cliente_id, tipo, texto, autor_id: await uid() })),
+    eventos: async (cid) => ok(await sb.from('post_eventos').select('*, posts(titulo)').eq('cliente_id', cid).order('criado_em', { ascending: false })),
+    trello: async (postId) => {
+      const { data } = await sb.functions.invoke('trello-card', { body: { post_id: postId, portal_url: window.location.origin } })
+      return data
+    },
+
+    todasBases: async () => ok(await sb.from('base_blocos').select('cliente_id, bloco, campos')),
+    base: async (cid) => {
+      const rows = ok(await sb.from('base_blocos').select('bloco, campos').eq('cliente_id', cid))
+      return Object.fromEntries(rows.map((r) => [r.bloco, r.campos]))
+    },
+    salvarBloco: async (cid, bloco, campos) =>
+      ok(await sb.from('base_blocos').upsert({ cliente_id: cid, bloco, campos, atualizado_em: new Date().toISOString() })),
+
+    todasPendencias: async () => ok(await sb.from('pendencias').select('*')),
+    pendencias: async (cid) => ok(await sb.from('pendencias').select('*').eq('cliente_id', cid).order('feito').order('prazo')),
+    criarPendencia: async (cid, d) => ok(await sb.from('pendencias').insert({ ...d, cliente_id: cid }).select().single()),
+    editarPendencia: async (id, d) => ok(await sb.from('pendencias').update(d).eq('id', id)),
+
+    pagina: async (cid, aba) => {
+      const r = ok(await sb.from('paginas').select('secoes').eq('cliente_id', cid).eq('aba', aba).maybeSingle())
+      return r?.secoes ?? null
+    },
+    salvarPagina: async (cid, aba, secoes) =>
+      ok(await sb.from('paginas').upsert({ cliente_id: cid, aba, secoes, atualizado_em: new Date().toISOString() })),
+
+    arquivos: async (cid) => {
+      const rows = ok(await sb.from('arquivos').select('*').eq('cliente_id', cid).order('criado_em', { ascending: false }))
+      if (!rows.length) return []
+      const { data } = await sb.storage.from('arquivos').createSignedUrls(rows.map((r) => r.caminho), 3600)
+      return rows.map((r, i) => ({ ...r, url: data?.[i]?.signedUrl }))
+    },
+    enviarArquivo: async (cid, pasta, file) => {
+      const limpo = file.name.normalize('NFD').replace(/[^\w.\-]+/g, '_')
+      const caminho = `${cid}/${pasta}/${Date.now()}-${limpo}`
+      ok(await sb.storage.from('arquivos').upload(caminho, file))
+      return ok(await sb.from('arquivos').insert({ cliente_id: cid, pasta, nome: file.name, caminho, enviado_por: await uid() }).select().single())
+    },
+    urlArquivo: async (caminho) => (await sb.storage.from('arquivos').createSignedUrl(caminho, 3600)).data?.signedUrl,
+
+    equipe: async () => {
+      const perfis = ok(await sb.from('perfis').select('*').in('papel', ['admin', 'equipe']).order('criado_em'))
+      const links = ok(await sb.from('equipe_clientes').select('*'))
+      return perfis.map((p) => ({ ...p, clientes: links.filter((l) => l.perfil_id === p.id).map((l) => l.cliente_id) }))
+    },
+    convidar: async (d) => {
+      const { data, error } = await sb.functions.invoke('convidar', { body: { ...d, redirect: window.location.origin + '/nova-senha' } })
+      if (error || data?.erro) throw new Error(data?.erro || error.message)
+      return data
+    },
+    editarAcesso: async (id, { papel, funcao, clientes }) => {
+      ok(await sb.from('perfis').update({ papel, funcao }).eq('id', id))
+      ok(await sb.from('equipe_clientes').delete().eq('perfil_id', id))
+      if (papel === 'equipe' && clientes.length)
+        ok(await sb.from('equipe_clientes').insert(clientes.map((c) => ({ perfil_id: id, cliente_id: c }))))
+    },
+  }
+  return api
+}
+
+export const api = URL && KEY ? realApi() : demoApi()

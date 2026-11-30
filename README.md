@@ -1,3 +1,63 @@
 # CFLOW Portal
 
-Portal do cliente da CFLOW.
+Portal do cliente da CFLOW: base da marca, calendário com aprovação de texto e arte pelo celular, fotos, pendências, análises e área da equipe.
+
+- **Código:** React + Vite (`src/`)
+- **Dados, login e fotos:** Supabase (`supabase/schema.sql`)
+- **Hospedagem:** Vercel
+- **Automação:** card no Trello quando o cliente aprova o texto (`supabase/functions/trello-card`)
+
+Sem as chaves do Supabase o portal abre em **modo demonstração**, com dados de exemplo.
+
+## Como colocar no ar (uma vez só)
+
+### 1. Supabase (banco de dados)
+1. Crie uma conta em supabase.com e um projeto novo chamado `cflow-portal` (região São Paulo).
+2. Abra **SQL Editor**, cole todo o conteúdo de `supabase/schema.sql` e clique em **Run**.
+3. Em **Authentication → Users → Add user**, crie o seu usuário (e-mail e senha).
+4. No **SQL Editor**, rode para virar admin:
+   ```sql
+   update perfis set papel = 'admin', nome = 'Carol', funcao = 'Founder · Estrategista'
+   where id = (select id from auth.users where email = 'SEU-EMAIL');
+   ```
+5. Em **Project Settings → API**, copie a **Project URL** e a chave **anon public**.
+6. Em **Authentication → URL Configuration**, coloque o endereço do portal (o da Vercel) em **Site URL**.
+
+### 2. Vercel (site no ar)
+1. Entre em vercel.com com a conta do GitHub e clique em **Add New → Project**.
+2. Escolha o repositório `cflowportal`.
+3. Em **Environment Variables**, cadastre:
+   - `VITE_SUPABASE_URL` = Project URL do passo 1.5
+   - `VITE_SUPABASE_ANON_KEY` = chave anon do passo 1.5
+4. Clique em **Deploy**. Cada mudança enviada ao GitHub entra no ar sozinha.
+
+### 3. Convites por e-mail e Trello (funções do Supabase)
+Precisa da [CLI do Supabase](https://supabase.com/docs/guides/cli):
+```bash
+supabase login
+supabase link --project-ref SEU-PROJETO
+supabase functions deploy convidar
+supabase functions deploy trello-card
+# Trello: chave e token em https://trello.com/power-ups/admin
+supabase secrets set TRELLO_KEY=... TRELLO_TOKEN=... TRELLO_LIST_ID=...
+```
+`TRELLO_LIST_ID` é a lista "Design a fazer". Cada cliente pode ter a própria lista no campo `trello_list_id`.
+
+## Rodar no computador
+```bash
+npm install
+cp .env.example .env.local   # preencha as chaves, ou deixe vazio para o modo demonstração
+npm run dev
+```
+
+## Como funciona o acesso
+- **Admin:** vê todos os clientes e a equipe, convida pessoas e clientes.
+- **Equipe:** vê só os clientes marcados para ela.
+- **Cliente:** vê só o próprio espaço. Aprova texto e arte, completa a base, envia fotos.
+
+As regras ficam no próprio banco (Row Level Security), então ninguém vê o que não pode, mesmo fora do site.
+
+## Fluxo de um post
+Texto em aprovação → (cliente aprova) → No design + card no Trello → Arte em aprovação → (cliente aprova) → Pronto para agendar → Agendado → Publicado.
+Se o cliente pede ajuste, o post volta para a equipe com o comentário, e tudo fica no histórico da aba Pendências.
+Novo post só pode ser criado quando a **base da marca** do cliente estiver completa.
