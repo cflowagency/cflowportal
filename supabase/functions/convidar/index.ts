@@ -1,5 +1,6 @@
-// Convida uma pessoa da equipe ou um cliente por e-mail. Só admin pode chamar.
-// Deploy: supabase functions deploy convidar
+// Adiciona uma pessoa da equipe ou um cliente ao portal (sem mandar e-mail).
+// Depois a admin gera o link de acesso (função link-acesso) e manda pelo WhatsApp. Só admin pode chamar.
+// Deploy: supabase functions deploy convidar --no-verify-jwt
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = {
@@ -22,11 +23,15 @@ Deno.serve(async (req) => {
   const { email, nome, funcao, papel, cliente_id, clientes, redirect } = await req.json();
   if (!email || !nome) return json({ erro: "Nome e e-mail são obrigatórios." }, 400);
 
-  const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { nome, funcao: funcao ?? "", papel: papel ?? "equipe", cliente_id: cliente_id ?? "" },
-    redirectTo: redirect,
+  const { data, error } = await admin.auth.admin.createUser({
+    email: String(email).trim().toLowerCase(),
+    email_confirm: true,
+    user_metadata: { nome, funcao: funcao ?? "", papel: papel ?? "equipe", cliente_id: cliente_id ?? "" },
   });
-  if (error) return json({ erro: error.message }, 400);
+  if (error) {
+    const jaExiste = /already|registered|exists/i.test(error.message);
+    return json({ erro: jaExiste ? "Esse e-mail já tem acesso ao portal." : error.message }, 400);
+  }
 
   if (papel === "equipe" && Array.isArray(clientes) && clientes.length) {
     await admin.from("equipe_clientes").insert(clientes.map((c: string) => ({ perfil_id: data.user.id, cliente_id: c })));

@@ -129,6 +129,12 @@ function realApi() {
       if (error || data?.erro) throw new Error(data?.erro || error.message)
       return data
     },
+    linkAcesso: async (perfilId) => {
+      const { data, error } = await sb.functions.invoke('link-acesso', { body: { perfil_id: perfilId, redirect: window.location.origin + '/nova-senha' } })
+      if (error || data?.erro) throw new Error(data?.erro || 'Não deu para gerar o link agora. Tente de novo.')
+      return data.link
+    },
+    acessosDoCliente: async (cid) => ok(await sb.from('perfis').select('id, nome, foto_url').eq('papel', 'cliente').eq('cliente_id', cid).order('criado_em')),
     editarAcesso: async (id, { papel, funcao, clientes }) => {
       ok(await sb.from('perfis').update({ papel, funcao }).eq('id', id))
       ok(await sb.from('equipe_clientes').delete().eq('perfil_id', id))

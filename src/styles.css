@@ -299,3 +299,6 @@ textarea:focus{outline:none;border-color:var(--primary)}
 .foto-edit .icon{width:72px;height:72px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;flex:none}
 .btn.busy{opacity:.7;pointer-events:none}
 .user-link{color:inherit;text-decoration:none;display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.link-acesso{display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:100%}
+.link-acesso textarea{width:100%;font-size:13px;min-height:0}
+.acesso-row{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--border)}
