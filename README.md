@@ -62,6 +62,17 @@ Quando um PR trouxer um arquivo novo em `supabase/migracoes/`, rode esse arquivo
 - `002_fotos_e_config.sql`: fotos de perfil e logos
 - `003_social_media.sql`: perfis do Instagram, linha editorial, ideias, produção, frequência de stories e resultados dos posts
 - `004_criativos.sql`: criativos de anúncio, referências e concorrentes, antes e depois autorizados
+- `005_trafego_e_ia.sql`: tráfego pago (Meta Ads) e textos com IA
+- `rodar_agora_004_e_005.sql`: os dois acima juntos, para rodar de uma vez
+
+## Tráfego pago (Meta Ads) e textos com IA
+Duas funções do Supabase, publicadas como as outras (Edge Functions → Deploy a new function, ou `supabase functions deploy meta-sync` e `supabase functions deploy ia`), com "Verify JWT" desligado (elas conferem o login sozinhas).
+
+Segredos (Edge Functions → Secrets):
+- `META_TOKEN`: token de um usuário do sistema do Business Manager da CFLOW, com permissão `ads_read` e acesso às contas de anúncio dos clientes. Opcional: `META_API_VERSION` (padrão `v25.0`).
+- `ANTHROPIC_API_KEY`: chave da API da Anthropic (console.anthropic.com → API Keys). A IA usa o modelo Claude Opus 5.5, com troca automática de modelo se ele recusar um pedido.
+
+Em cada cliente, coloque o número da conta de anúncios em Configurações do cliente (ou na aba Tráfego pago).
 
 ## Fluxo de um post
 Ideia (só a equipe vê, pode ficar sem data) → 

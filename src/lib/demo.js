@@ -57,6 +57,31 @@ const referencias = [
   { id: 'rf2', cliente_id: 'bella', tipo: 'referencia', nome: 'Vídeo de bastidor com legenda grande', instagram: '', link: 'https://instagram.com', no_ar_desde: null, observacoes: 'Corte rápido nos 3 primeiros segundos, texto na tela.' },
 ]
 
+// tráfego de exemplo: 60 dias, 3 campanhas, alguns anúncios
+const anunciosDemo = [
+  ['a1', 'AD01 Avaliação gratuita', 'Agenda de dezembro', 'ACTIVE', 'LEARN_MORE'], ['a2', 'AD02 Antes e depois', 'Agenda de dezembro', 'ACTIVE', 'WHATSAPP_MESSAGE'],
+  ['a3', 'AD03 Dra. falando', 'Agenda de dezembro', 'ACTIVE', 'WHATSAPP_MESSAGE'], ['a4', 'AD04 Pacote fim de ano', 'Pacote Pele Renovada', 'ACTIVE', 'BOOK_TRAVEL'],
+  ['a5', 'AD05 Carrossel mitos', 'Pacote Pele Renovada', 'PAUSED', 'LEARN_MORE'], ['a6', 'Impulsionar perfil', 'Impulsionamento', 'ACTIVE', 'VIEW_INSTAGRAM_PROFILE'],
+].map(([ad_id, nome, campanha, status, botao]) => ({ cliente_id: 'bella', ad_id, nome, campanha, status, botao, texto: 'Sua pele descansada sem exagero. Agende sua avaliação com a Dra. Fernanda.', titulo: '', imagem: '', link: '' }))
+const trafegoDemo = []
+for (let k = 59; k >= 0; k--) {
+  const d = new Date(); d.setDate(d.getDate() - k); const data = d.toISOString().slice(0, 10)
+  anunciosDemo.forEach((a, i) => {
+    if (a.status === 'PAUSED' && k < 20) return
+    const base = [38, 26, 30, 22, 12, 9][i], cansa = i === 1 && k < 7 ? 0.45 : 1
+    const inv = +(base * (0.8 + ((k * 7 + i * 3) % 10) / 25)).toFixed(2)
+    const imp = Math.round(inv * (25 + i * 3)); const cli = Math.round(imp * [0.012, 0.009, 0.011, 0.014, 0.008, 0.03][i])
+    const contatos = i === 5 ? 0 : Math.round(cli * [0.09, 0.12, 0.1, 0.07, 0.06, 0][i] * cansa)
+    trafegoDemo.push({ cliente_id: 'bella', data, ad_id: a.ad_id, ad_nome: a.nome, campanha: a.campanha, conjunto: '', investido: inv, impressoes: imp, alcance: Math.round(imp * 0.85), cliques: cli,
+      leads: i === 0 || i === 3 ? contatos : 0, conversas: i === 1 || i === 2 ? contatos : 0, video3s: Math.round(imp * [0.22, 0.31, 0.35, 0.18, 0.1, 0.4][i]), thruplays: Math.round(imp * [0.06, 0.08, 0.1, 0.04, 0.02, 0.09][i]) })
+  })
+}
+const resultadosDemo = []
+const copiesDemo = []
+clientes[0].meta_conta_id = '1234567890'
+clientes[0].meta_sync_em = new Date().toISOString()
+clientes[0].meta_conta = { nome: 'Bella Derme', moeda: 'BRL', saldo: 180, gasto_total: 15420, pagamento: 'Saldo pré-pago', tipo_pagamento: 20 }
+
 const BELLA = {
   negocio: [['História', 'Clínica aberta em 2019 pela Dra. Fernanda.'], ['O que vende', 'Procedimentos estéticos faciais e corporais.'], ['Carro-chefe', 'Limpeza de pele profunda.'], ['Ticket médio', 'R$ 350 por sessão'], ['Onde atende', 'Centro, seg a sáb, 8h às 19h'], ['Sazonalidade', 'Mais procura em mar–mai e out–dez']],
   servicos: [['Principais', 'Limpeza de pele, peeling, microagulhamento'], ['Pacotes', 'Pele renovada (4 sessões)'], ['Não fazemos', 'Procedimentos invasivos']],
@@ -162,6 +187,17 @@ export function demoApi() {
     excluirCriativo: (xid) => { criativos.splice(criativos.findIndex((x) => x.id === xid), 1); return espera(true) },
     aprovarCriativo: (xid) => espera(Object.assign(criativos.find((x) => x.id === xid), { etapa: 'final' })),
     ajusteCriativo: (xid, texto) => espera(Object.assign(criativos.find((x) => x.id === xid), { ajuste: texto })),
+    trafego: (cid, de, ate) => espera(trafegoDemo.filter((r) => r.cliente_id === cid && r.data >= de && r.data <= ate)),
+    anuncios: (cid) => espera(anunciosDemo.filter((a) => a.cliente_id === cid)),
+    sincronizarMeta: (cid) => { const c = clientes.find((x) => x.id === cid); if (!c.meta_conta_id) return Promise.reject(new Error('Cadastre o número da conta de anúncios do cliente primeiro.')); c.meta_sync_em = new Date().toISOString(); return espera({ ok: true, demo: true }) },
+    resultados: (cid) => espera(resultadosDemo.filter((r) => r.cliente_id === cid)),
+    salvarResultado: (cid, semana, d) => { const r = resultadosDemo.find((x) => x.cliente_id === cid && x.semana === semana); if (r) Object.assign(r, d); else resultadosDemo.push({ cliente_id: cid, semana, ...d }); return espera(true) },
+    copies: (cid) => espera(copiesDemo.filter((x) => x.cliente_id === cid)),
+    salvarCopy: (cid, d) => { if (d.id) return espera(Object.assign(copiesDemo.find((x) => x.id === d.id), d)); const x = { status: 'ideia', alertas: [], ...d, id: id(), cliente_id: cid, criado_em: new Date().toISOString() }; copiesDemo.unshift(x); return espera(x) },
+    excluirCopy: (xid) => { copiesDemo.splice(copiesDemo.findIndex((x) => x.id === xid), 1); return espera(true) },
+    ia: (cid, corpo) => new Promise((res) => setTimeout(() => res(corpo.acao === 'checar'
+      ? { ok: true, resumo: 'Modo demonstração: exemplo de revisão.', alertas: [{ trecho: 'o melhor resultado', problema: 'Superlativo e promessa de resultado.', sugestao: 'um resultado natural, avaliado caso a caso' }], versao_corrigida: (corpo.texto || '').replace(/o melhor resultado/gi, 'um resultado natural, avaliado caso a caso') }
+      : { ok: true, copies: Array.from({ length: Math.min(+corpo.quantidade || 3, 8) }, (_, i) => ({ angulo: ['Bastidor', 'Dúvida comum', 'Rotina real'][i % 3], gancho: ['Você sabe o que acontece numa avaliação de 40 minutos?', 'Pele cansada não é falta de creme.', 'O que a gente faz antes de tocar na sua pele.'][i % 3], corpo: 'Na Bella Derme, cada avaliação começa ouvindo você. Exemplo gerado no modo demonstração.', cta: 'Agende sua avaliação', roteiro: corpo.formato?.includes('Vídeo') ? 'Cena 1: Dra. olhando para a câmera…' : '', justificativa: 'Troca promessa por cena concreta.', alertas: [] })) }), 900)),
     referencias: (cid) => espera(referencias.filter((r) => r.cliente_id === cid)),
     salvarReferencia: (cid, d) => {
       if (d.id) return espera(Object.assign(referencias.find((r) => r.id === d.id), d))
