@@ -3,37 +3,48 @@ import { Link, NavLink, useParams } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { Icon } from '../components/Icon.jsx'
 import { useCarregar, Carregando, Modal, BotaoFechar, useToast, TrocarFoto, LinkAcesso, Avatar } from '../lib/ui.jsx'
-import { TABS, grad, iniciais, precisaCliente, CORES } from '../lib/constants.js'
+import { tabsDe, grad, iniciais, precisaCliente, CORES } from '../lib/constants.js'
 import Inicio from '../tabs/Inicio.jsx'
 import Base from '../tabs/Base.jsx'
 import Calendario from '../tabs/Calendario.jsx'
 import Fotos from '../tabs/Fotos.jsx'
 import Pendencias from '../tabs/Pendencias.jsx'
 import Pagina from '../tabs/Pagina.jsx'
+import Linha from '../tabs/Linha.jsx'
+import Producao from '../tabs/Producao.jsx'
+import Feed from '../tabs/Feed.jsx'
+import Frequencia from '../tabs/Frequencia.jsx'
+import Indicadores from '../tabs/Indicadores.jsx'
+import { SocialCtx } from '../components/Post.jsx'
 
 export default function Cliente({ perfil }) {
   const { cid, aba } = useParams()
   const { data, erro, carregando, recarregar } = useCarregar(async () => {
-    const [cliente, posts, base] = await Promise.all([api.cliente(cid), api.posts(cid), api.base(cid)])
-    return { cliente, posts, base }
-  }, [cid], 'cliente')
+    const equipe = perfil.papel !== 'cliente'
+    const [cliente, todos, base, contas, pessoas] = await Promise.all([api.cliente(cid), api.posts(cid), api.base(cid), api.contas(cid).catch(() => null),
+      equipe ? api.pessoasEquipe().catch(() => []) : []])
+    // ideias (sem data, só da equipe) ficam fora do calendário
+    return { cliente, semMigracao: contas === null, contas: contas || [], posts: todos.filter((p) => p.etapa !== 'ideia' && p.data), ideias: todos.filter((p) => p.etapa === 'ideia' || !p.data), base, pessoas }
+  }, [cid, perfil.papel], 'cliente')
   const [convite, setConvite] = useState(false)
   const [config, setConfig] = useState(false)
   const souCliente = perfil.papel === 'cliente'
   if (carregando && !data) return <Carregando />
   if (erro || !data?.cliente) return <Carregando erro={erro || 'cliente não encontrado'} />
-  const { cliente: c, posts, base } = data
-  const ctx = { c, posts, base, perfil, souCliente, recarregar }
+  const { cliente: c, posts, ideias, base, contas, pessoas, semMigracao } = data
+  const ctx = { c, posts, ideias, base, contas, perfil, souCliente, recarregar }
   const aguardando = posts.filter(precisaCliente).length
 
   const tabs = (
     <div className="tabs" role="tablist">
-      {TABS.map(([k, l, i]) => <NavLink key={k} role="tab" to={`/c/${cid}/${k}`} className={({ isActive }) => (isActive ? 'on' : '')}><Icon name={i} />{l}</NavLink>)}
+      {tabsDe(souCliente).map(([k, l, i]) => <NavLink key={k} role="tab" to={`/c/${cid}/${k}`} className={({ isActive }) => (isActive ? 'on' : '')}><Icon name={i} />{l}</NavLink>)}
     </div>
   )
   const conteudo = {
     inicio: <Inicio {...ctx} />, base: <Base {...ctx} />, calendario: <Calendario {...ctx} />,
     fotos: <Fotos {...ctx} />, pendencias: <Pendencias {...ctx} />,
+    linha: <Linha {...ctx} />, feed: <Feed {...ctx} />, frequencia: <Frequencia {...ctx} />, analises: <Indicadores {...ctx} />,
+    producao: souCliente ? <Inicio {...ctx} /> : <Producao {...ctx} />,
   }[aba] ?? <Pagina key={aba} aba={aba} {...ctx} />
 
   return (
@@ -52,7 +63,8 @@ export default function Cliente({ perfil }) {
         </>}
       </div>
       <div className={souCliente ? 'mob-only' : ''}>{tabs}</div>
-      {conteudo}
+      {semMigracao && !souCliente && ['linha', 'producao', 'feed', 'frequencia', 'analises'].includes(aba) && <div className="thread"><div><b>Falta atualizar o banco de dados.</b> Rode o arquivo supabase/migracoes/003_social_media.sql no SQL Editor do Supabase para esta parte funcionar.</div></div>}
+      <SocialCtx.Provider value={{ contas, pessoas }}>{conteudo}</SocialCtx.Provider>
       {convite && <ConviteCliente c={c} onClose={() => setConvite(false)} />}
       {config && <ConfigCliente c={c} admin={perfil.papel === 'admin'} onClose={() => setConfig(false)} onSalvo={() => { setConfig(false); recarregar() }} />}
     </>

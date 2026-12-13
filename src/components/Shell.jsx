@@ -2,7 +2,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Icon } from './Icon.jsx'
 import { api } from '../lib/api.js'
 import { Avatar } from '../lib/ui.jsx'
-import { TABS } from '../lib/constants.js'
+import { tabsDe } from '../lib/constants.js'
 
 const Logo = () => <div className="logo"><span>C<b>FLOW</b></span></div>
 
@@ -16,7 +16,7 @@ export function Sidebar({ perfil, aberto, onTrocar }) {
       <div className="menu-lbl">{cliente ? 'Seu espaço' : 'Menu'}</div>
       <nav className="nav">
         {cliente
-          ? TABS.map(([k, l, i]) => (
+          ? tabsDe(true).map(([k, l, i]) => (
               <NavLink key={k} to={`/c/${perfil.cliente_id}/${k}`} className={cls}><Icon name={i} />{l}</NavLink>
             ))
           : <>
