@@ -15,6 +15,8 @@ import Producao from '../tabs/Producao.jsx'
 import Feed from '../tabs/Feed.jsx'
 import Frequencia from '../tabs/Frequencia.jsx'
 import Indicadores from '../tabs/Indicadores.jsx'
+import Trafego from '../tabs/Trafego.jsx'
+import Textos from '../tabs/Textos.jsx'
 import Criativos from '../tabs/Criativos.jsx'
 import Referencias from '../tabs/Referencias.jsx'
 import { SocialCtx } from '../components/Post.jsx'
@@ -46,6 +48,7 @@ export default function Cliente({ perfil }) {
     inicio: <Inicio {...ctx} />, base: <Base {...ctx} />, calendario: <Calendario {...ctx} />,
     fotos: <Fotos {...ctx} />, pendencias: <Pendencias {...ctx} />,
     linha: <Linha {...ctx} />, feed: <Feed {...ctx} />, frequencia: <Frequencia {...ctx} />, analises: <Indicadores {...ctx} />,
+    trafego: <Trafego {...ctx} />, textos: souCliente ? <Inicio {...ctx} /> : <Textos {...ctx} />,
     criativos: <Criativos {...ctx} />, referencias: <Referencias {...ctx} />,
     producao: souCliente ? <Inicio {...ctx} /> : <Producao {...ctx} />,
   }[aba] ?? <Pagina key={aba} aba={aba} {...ctx} />
@@ -109,6 +112,7 @@ function ConfigCliente({ c, admin, onClose, onSalvo }) {
   const [d, setD] = useState({
     nome: c.nome || '', nicho: c.nicho || '', contato: c.contato || '', cor: c.cor || 'purple', logo_url: c.logo_url || null,
     meta_label: c.meta_label || '', meta_alvo: c.meta_alvo ?? '', meta_atual: c.meta_atual ?? '', trello_list_id: c.trello_list_id || '',
+    ...('meta_conta_id' in c ? { meta_conta_id: c.meta_conta_id || '' } : {}),
   })
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -121,6 +125,7 @@ function ConfigCliente({ c, admin, onClose, onSalvo }) {
     try {
       const dados = { ...d, meta_alvo: num(d.meta_alvo), meta_atual: num(d.meta_atual), trello_list_id: d.trello_list_id.trim() || null }
       if (!admin) delete dados.trello_list_id
+      if ('meta_conta_id' in dados) dados.meta_conta_id = String(dados.meta_conta_id).replace(/\D/g, '') || null
       await api.editarCliente(c.id, dados); toast('Cliente atualizado'); onSalvo()
     } catch (er) { setErro(er.message) }
     setSalvando(false)
@@ -148,6 +153,7 @@ function ConfigCliente({ c, admin, onClose, onSalvo }) {
           <label className="fld"><span>Meta em número</span><input inputMode="numeric" value={d.meta_alvo} onChange={set('meta_alvo')} /></label>
           <label className="fld"><span>Número atual</span><input inputMode="numeric" value={d.meta_atual} onChange={set('meta_atual')} /></label>
         </div>
+        {'meta_conta_id' in d && <label className="fld"><span>Conta de anúncios da Meta (número, sem act_)</span><input value={d.meta_conta_id} onChange={set('meta_conta_id')} placeholder="123456789" /></label>}
         {admin && <label className="fld"><span>Lista do Trello deste cliente (opcional)</span><input value={d.trello_list_id} onChange={set('trello_list_id')} placeholder="Deixe vazio para usar a lista padrão Design a fazer" /></label>}
         {erro && <p className="err">{erro}</p>}
         <div className="actions"><button className="btn pri" disabled={salvando}><Icon name="check" />{salvando ? 'Salvando…' : 'Salvar'}</button></div>

@@ -134,6 +134,38 @@ function realApi() {
     aprovarCriativo: async (id) => ok(await sb.rpc('aprovar_criativo', { p_id: id })),
     ajusteCriativo: async (id, texto) => ok(await sb.rpc('ajuste_criativo', { p_id: id, p_texto: texto })),
 
+    // tráfego pago (Meta Ads)
+    trafego: async (cid, de, ate) => {
+      const out = []
+      for (let i = 0; ; i += 1000) {
+        const rows = ok(await sb.from('anuncios_dia').select('*').eq('cliente_id', cid).gte('data', de).lte('data', ate).order('data').range(i, i + 999))
+        out.push(...rows); if (rows.length < 1000) break
+      }
+      return out
+    },
+    anuncios: async (cid) => ok(await sb.from('anuncios').select('*').eq('cliente_id', cid)),
+    sincronizarMeta: async (cid, dias = 30) => {
+      const { data, error } = await sb.functions.invoke('meta-sync', { body: { cliente_id: cid, dias } })
+      if (error || data?.erro) throw new Error(data?.erro || 'A função meta-sync ainda não foi publicada no Supabase.')
+      return data
+    },
+    resultados: async (cid) => ok(await sb.from('resultados_semana').select('*').eq('cliente_id', cid).order('semana', { ascending: false })),
+    salvarResultado: async (cid, semana, d) => ok(await sb.from('resultados_semana').upsert({ ...d, cliente_id: cid, semana })),
+
+    // textos com IA
+    copies: async (cid) => ok(await sb.from('copies').select('*').eq('cliente_id', cid).order('criado_em', { ascending: false })),
+    salvarCopy: async (cid, d) => {
+      const { id, criado_em, ...dados } = d
+      if (id) return ok(await sb.from('copies').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('copies').insert({ ...dados, cliente_id: cid, autor_id: await uid() }).select().single())
+    },
+    excluirCopy: async (id) => ok(await sb.from('copies').delete().eq('id', id)),
+    ia: async (cid, corpo) => {
+      const { data, error } = await sb.functions.invoke('ia', { body: { ...corpo, cliente_id: cid } })
+      if (error || data?.erro) throw new Error(data?.erro || 'A função ia ainda não foi publicada no Supabase.')
+      return data
+    },
+
     // referências e concorrentes
     referencias: async (cid) => {
       const rows = ok(await sb.from('referencias').select('*').eq('cliente_id', cid).order('criado_em', { ascending: false }))
