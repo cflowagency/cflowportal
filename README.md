@@ -65,6 +65,7 @@ Quando um PR trouxer um arquivo novo em `supabase/migracoes/`, rode esse arquivo
 - `005_trafego_e_ia.sql`: tráfego pago (Meta Ads) e textos com IA
 - `006_cflow_propria.sql`: cria o espaço da própria CFLOW, que funciona como um cliente (social media, criativos, tráfego e IA da nossa marca)
 - `rodar_agora_tudo.sql`: 004, 005 e 006 juntos, para rodar de uma vez
+- `008_benchmarking.sql`: relatórios do agente de benchmarking
 
 ## Tráfego pago (Meta Ads) e textos com IA
 Duas funções do Supabase, publicadas como as outras (Edge Functions → Deploy a new function, ou `supabase functions deploy meta-sync` e `supabase functions deploy ia`), com "Verify JWT" desligado (elas conferem o login sozinhas).
@@ -72,6 +73,8 @@ Duas funções do Supabase, publicadas como as outras (Edge Functions → Deploy
 Segredos (Edge Functions → Secrets):
 - `META_TOKEN`: token de um usuário do sistema do Business Manager da CFLOW, com permissão `ads_read` e acesso às contas de anúncio dos clientes. Opcional: `META_API_VERSION` (padrão `v25.0`).
 - `ANTHROPIC_API_KEY`: chave da API da Anthropic (console.anthropic.com → API Keys). A IA usa o modelo Claude Opus 5.5, com troca automática de modelo se ele recusar um pedido.
+
+A mesma função `ia` roda o agente da aba **Benchmarking**: ele lê o nicho, a Base da marca e os concorrentes cadastrados em Referências, pesquisa na internet (busca na web da API da Anthropic) e salva o relatório na tabela `benchmarks`. Leva de 1 a 3 minutos e roda em segundo plano.
 
 Em cada cliente, coloque o número da conta de anúncios em Configurações do cliente (ou na aba Tráfego pago).
 

@@ -195,6 +195,16 @@ function realApi() {
       return data
     },
 
+    // benchmarking com IA
+    benchmarks: async (cid) => ok(await sb.from('benchmarks').select('*').eq('cliente_id', cid).order('criado_em', { ascending: false }).limit(20)),
+    benchmark: async (id) => ok(await sb.from('benchmarks').select('*').eq('id', id).single()),
+    excluirBenchmark: async (id) => ok(await sb.from('benchmarks').delete().eq('id', id)),
+    gerarBenchmark: async (cid, d) => {
+      const { data, error } = await sb.functions.invoke('ia', { body: { ...d, acao: 'benchmarking', cliente_id: cid } })
+      if (error || data?.erro) throw new Error(data?.erro || 'A função ia ainda não foi publicada no Supabase.')
+      return data
+    },
+
     // referências e concorrentes
     referencias: async (cid) => {
       const rows = ok(await sb.from('referencias').select('*').eq('cliente_id', cid).order('criado_em', { ascending: false }))

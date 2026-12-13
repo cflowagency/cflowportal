@@ -19,6 +19,7 @@ import Trafego from '../tabs/Trafego.jsx'
 import Textos from '../tabs/Textos.jsx'
 import Criativos from '../tabs/Criativos.jsx'
 import Referencias from '../tabs/Referencias.jsx'
+import Benchmarking from '../tabs/Benchmarking.jsx'
 import { SocialCtx } from '../components/Post.jsx'
 
 export default function Cliente({ perfil }) {
@@ -50,6 +51,7 @@ export default function Cliente({ perfil }) {
     linha: <Linha {...ctx} />, feed: <Feed {...ctx} />, frequencia: <Frequencia {...ctx} />, analises: <Indicadores {...ctx} />,
     trafego: <Trafego {...ctx} />, textos: souCliente ? <Inicio {...ctx} /> : <Textos {...ctx} />,
     criativos: <Criativos {...ctx} />, referencias: <Referencias {...ctx} />,
+    benchmarking: souCliente ? <Inicio {...ctx} /> : <Benchmarking {...ctx} />,
     producao: souCliente ? <Inicio {...ctx} /> : <Producao {...ctx} />,
   }[aba] ?? <Pagina key={aba} aba={aba} {...ctx} />
 

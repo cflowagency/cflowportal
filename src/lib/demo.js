@@ -80,6 +80,19 @@ for (let k = 59; k >= 0; k--) {
 }
 const resultadosDemo = []
 const copiesDemo = []
+const benchDemo = []
+const relatorioDemo = (foco) => ({
+  resumo: 'Modo demonstração: este é um exemplo de relatório. Os concorrentes da Bella Derme apostam em antes e depois e promoções; quase ninguém mostra a avaliação e o cuidado antes do procedimento. Esse é o espaço para a Bella ocupar.' + (foco ? ` Foco pedido: ${foco}.` : ''),
+  concorrentes: [{ nome: 'Clínica Pele Viva', instagram: '@clinicapeleviva', posicionamento: 'Resultado rápido e preço acessível.', conteudo: 'Reels de antes e depois, 5 posts por semana, tom animado.', ofertas: 'Pacotes de limpeza de pele com desconto à vista.', pontos_fortes: ['Frequência alta', 'Anúncio de antes e depois rodando há semanas'], pontos_fracos: ['Pouca explicação técnica', 'Risco com as regras do conselho'], o_que_aprender: 'Constância e ganchos curtos nos 3 primeiros segundos.' }],
+  padroes_do_nicho: ['Antes e depois em quase todo post', 'Promoção como chamada principal'],
+  comparativo: [{ criterio: 'Tom de voz', cliente: 'Acolhedor e técnico', concorrentes: 'Animado e promocional' }, { criterio: 'Prova', cliente: 'Explicação da avaliação', concorrentes: 'Fotos de resultado' }],
+  oportunidades: [{ titulo: 'Ser a clínica que explica', por_que: 'Ninguém mostra o que acontece na avaliação.', como_aplicar: 'Série semanal "Por dentro da avaliação" em Reels.' }],
+  ideias_conteudo: [{ titulo: 'O que acontece em 40 minutos de avaliação', formato: 'Reels', gancho: 'Antes de tocar na sua pele, a gente faz isso.' }],
+  ideias_anuncio: [{ angulo: 'Cuidado antes do procedimento', gancho: 'Pele cansada não é falta de creme.', por_que: 'Foge do antes e depois que todos usam.' }],
+  concorrentes_sugeridos: [{ nome: 'Espaço Derma Leve', instagram: '@dermaleve', motivo: 'Mesmo bairro e mesmo público.' }],
+  alertas: ['Exemplo do modo demonstração: nada foi pesquisado de verdade.'],
+  fontes: [{ titulo: 'Biblioteca de Anúncios da Meta', url: 'https://www.facebook.com/ads/library/' }],
+})
 clientes[0].meta_conta_id = '1234567890'
 clientes[0].meta_sync_em = new Date().toISOString()
 clientes[0].meta_conta = { nome: 'Bella Derme', moeda: 'BRL', saldo: 180, gasto_total: 15420, pagamento: 'Saldo pré-pago', tipo_pagamento: 20 }
@@ -225,6 +238,15 @@ export function demoApi() {
     ia: (cid, corpo) => new Promise((res) => setTimeout(() => res(corpo.acao === 'checar'
       ? { ok: true, resumo: 'Modo demonstração: exemplo de revisão.', alertas: [{ trecho: 'o melhor resultado', problema: 'Superlativo e promessa de resultado.', sugestao: 'um resultado natural, avaliado caso a caso' }], versao_corrigida: (corpo.texto || '').replace(/o melhor resultado/gi, 'um resultado natural, avaliado caso a caso') }
       : { ok: true, copies: Array.from({ length: Math.min(+corpo.quantidade || 3, 8) }, (_, i) => ({ angulo: ['Bastidor', 'Dúvida comum', 'Rotina real'][i % 3], gancho: ['Você sabe o que acontece numa avaliação de 40 minutos?', 'Pele cansada não é falta de creme.', 'O que a gente faz antes de tocar na sua pele.'][i % 3], corpo: 'Na Bella Derme, cada avaliação começa ouvindo você. Exemplo gerado no modo demonstração.', cta: 'Agende sua avaliação', roteiro: corpo.formato?.includes('Vídeo') ? 'Cena 1: Dra. olhando para a câmera…' : '', justificativa: 'Troca promessa por cena concreta.', alertas: [] })) }), 900)),
+    benchmarks: (cid) => espera(benchDemo.filter((b) => b.cliente_id === cid)),
+    benchmark: (bid) => espera(benchDemo.find((b) => b.id === bid)),
+    excluirBenchmark: (bid) => { benchDemo.splice(benchDemo.findIndex((b) => b.id === bid), 1); return espera(true) },
+    gerarBenchmark: (cid, d) => {
+      const b = { id: id(), cliente_id: cid, foco: d.foco || '', com_web: d.com_web !== false, status: 'gerando', relatorio: null, erro: '', criado_em: new Date().toISOString() }
+      benchDemo.unshift(b)
+      setTimeout(() => Object.assign(b, { status: 'pronto', relatorio: relatorioDemo(d.foco), concluido_em: new Date().toISOString() }), 2500)
+      return espera({ ok: true, id: b.id })
+    },
     referencias: (cid) => espera(referencias.filter((r) => r.cliente_id === cid)),
     salvarReferencia: (cid, d) => {
       if (d.id) return espera(Object.assign(referencias.find((r) => r.id === d.id), d))
