@@ -25,7 +25,7 @@ export const TABS = [
   ['inicio', 'Início', 'home'], ['base', 'Base da marca', 'book'], ['estrategia', 'Estratégia', 'compass'],
   ['linha', 'Linha editorial', 'list'], ['datas', 'Datas do nicho', 'flag'], ['fotos', 'Fotos e materiais', 'image'],
   ['calendario', 'Calendário', 'cal'], ['producao', 'Produção', 'folder', 'equipe'], ['feed', 'Prévia do feed', 'image'],
-  ['frequencia', 'Frequência', 'clock'], ['criativos', 'Criativos de anúncio', 'spark'], ['referencias', 'Referências', 'target'],
+  ['frequencia', 'Frequência', 'clock'], ['criativos', 'Criativos de anúncio', 'spark'], ['referencias', 'Referências', 'target'], ['benchmarking', 'Benchmarking', 'compass', 'equipe'],
   ['trafego', 'Tráfego pago', 'chart'], ['textos', 'Textos com IA', 'msg', 'equipe'], ['stories', 'Stories', 'video'], ['pendencias', 'Pendências', 'check'],
   ['analises', 'Indicadores e metas', 'chart'], ['identidade', 'Identidade visual', 'palette'],
 ]
