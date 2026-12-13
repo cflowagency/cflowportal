@@ -21,17 +21,17 @@ export default function Cliente({ perfil }) {
   const { cid, aba } = useParams()
   const { data, erro, carregando, recarregar } = useCarregar(async () => {
     const equipe = perfil.papel !== 'cliente'
-    const [cliente, todos, base, contas, pessoas] = await Promise.all([api.cliente(cid), api.posts(cid), api.base(cid), api.contas(cid),
+    const [cliente, todos, base, contas, pessoas] = await Promise.all([api.cliente(cid), api.posts(cid), api.base(cid), api.contas(cid).catch(() => null),
       equipe ? api.pessoasEquipe().catch(() => []) : []])
     // ideias (sem data, só da equipe) ficam fora do calendário
-    return { cliente, posts: todos.filter((p) => p.etapa !== 'ideia' && p.data), ideias: todos.filter((p) => p.etapa === 'ideia' || !p.data), base, contas, pessoas }
+    return { cliente, semMigracao: contas === null, contas: contas || [], posts: todos.filter((p) => p.etapa !== 'ideia' && p.data), ideias: todos.filter((p) => p.etapa === 'ideia' || !p.data), base, pessoas }
   }, [cid, perfil.papel], 'cliente')
   const [convite, setConvite] = useState(false)
   const [config, setConfig] = useState(false)
   const souCliente = perfil.papel === 'cliente'
   if (carregando && !data) return <Carregando />
   if (erro || !data?.cliente) return <Carregando erro={erro || 'cliente não encontrado'} />
-  const { cliente: c, posts, ideias, base, contas, pessoas } = data
+  const { cliente: c, posts, ideias, base, contas, pessoas, semMigracao } = data
   const ctx = { c, posts, ideias, base, contas, perfil, souCliente, recarregar }
   const aguardando = posts.filter(precisaCliente).length
 
@@ -63,6 +63,7 @@ export default function Cliente({ perfil }) {
         </>}
       </div>
       <div className={souCliente ? 'mob-only' : ''}>{tabs}</div>
+      {semMigracao && !souCliente && ['linha', 'producao', 'feed', 'frequencia', 'analises'].includes(aba) && <div className="thread"><div><b>Falta atualizar o banco de dados.</b> Rode o arquivo supabase/migracoes/003_social_media.sql no SQL Editor do Supabase para esta parte funcionar.</div></div>}
       <SocialCtx.Provider value={{ contas, pessoas }}>{conteudo}</SocialCtx.Provider>
       {convite && <ConviteCliente c={c} onClose={() => setConvite(false)} />}
       {config && <ConfigCliente c={c} admin={perfil.papel === 'admin'} onClose={() => setConfig(false)} onSalvo={() => { setConfig(false); recarregar() }} />}
