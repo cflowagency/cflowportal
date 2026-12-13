@@ -8,6 +8,8 @@ import Painel from './pages/Painel.jsx'
 import Equipe from './pages/Equipe.jsx'
 import Cliente from './pages/Cliente.jsx'
 import Config from './pages/Config.jsx'
+import Mestre from './pages/Mestre.jsx'
+import Financeiro from './pages/Financeiro.jsx'
 
 export default function App() {
   const [perfil, setPerfil] = useState(undefined)
@@ -39,6 +41,8 @@ export default function App() {
               <Route path="/" element={cliente ? <Navigate to={inicio} replace /> : <Painel />} />
               <Route path="/equipe" element={cliente ? <Navigate to={inicio} replace /> : <Equipe perfil={perfil} />} />
               <Route path="/c/:cid/:aba" element={<Cliente perfil={perfil} />} />
+              <Route path="/mestre" element={perfil.mestre ? <Mestre /> : <Navigate to={inicio} replace />} />
+              <Route path="/financeiro" element={perfil.mestre ? <Financeiro /> : <Navigate to={inicio} replace />} />
               <Route path="/config" element={<Config key={perfil.id} perfil={perfil} onPerfil={carregar} />} />
               <Route path="*" element={<Navigate to={inicio} replace />} />
             </Routes>

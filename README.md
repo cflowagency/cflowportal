@@ -80,3 +80,8 @@ Ideia (só a equipe vê, pode ficar sem data) →
 Texto em aprovação → (cliente aprova) → No design + card no Trello → Arte em aprovação → (cliente aprova) → Pronto para agendar → Agendado → Publicado.
 Se o cliente pede ajuste, o post volta para a equipe com o comentário, e tudo fica no histórico da aba Pendências.
 Novo post só pode ser criado quando a **base da marca** do cliente estiver completa.
+
+## Painel mestre e Financeiro (só o login mestre)
+
+- O login mestre é o admin com o e-mail da CFLOW (`VITE_MESTRE_EMAIL`, padrão: o e-mail da CFLOW). Só ele vê "Painel mestre" e "Financeiro" no menu.
+- O Financeiro precisa do arquivo `supabase/migracoes/007_financeiro.sql` rodado uma vez no SQL Editor do Supabase. O banco só deixa o login mestre ler ou mudar contratos e lançamentos.

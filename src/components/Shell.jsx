@@ -24,6 +24,8 @@ export function Sidebar({ perfil, aberto, onTrocar }) {
               <NavLink key={k} to={`/c/${perfil.cliente_id}/${k}`} className={cls}><Icon name={i} />{l}</NavLink>
             ))
           : <>
+              {perfil.mestre && <NavLink to="/mestre" className={cls}><Icon name="chart" />Painel mestre</NavLink>}
+              {perfil.mestre && <NavLink to="/financeiro" className={cls}><Icon name="money" />Financeiro</NavLink>}
               <NavLink to="/" end className={cls}><Icon name="home" />Painel</NavLink>
               <NavLink to="/" className={() => (loc.pathname.startsWith('/c/') && !naNossa ? 'on' : '')}><Icon name="folder" />Clientes</NavLink>
               {nossa && <NavLink to={`/c/${nossa.id}/inicio`} className={() => (naNossa ? 'on' : '')}><Icon name="spark" />CFLOW (nossa marca)</NavLink>}
