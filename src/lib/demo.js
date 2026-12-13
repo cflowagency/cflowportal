@@ -133,6 +133,39 @@ const lancDemo = [
   { id: 'f5', tipo: 'despesa', cliente_id: null, descricao: 'Ferramentas (Canva, mLabs, Google)', categoria: 'Ferramentas', valor: 320, competencia: mesAtual, vencimento: mesAtual + '-20', pago: false, pago_em: null },
 ]
 
+// relatório, linha do tempo, satisfação, metas, primeiros passos, datas, capacidade e propostas
+const mesPassado = (() => { const d = new Date(ANO, MES - 1, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })()
+const mesRetrasado = (() => { const d = new Date(ANO, MES - 2, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` })()
+const haDias = (n) => new Date(Date.now() - n * 864e5).toISOString()
+posts.forEach((p, i) => { p.responsavel_id = i % 3 ? 'u-ana' : 'u-carol'; p.etapa_desde = ['texto', 'arte'].includes(p.etapa) ? haDias(i % 2 ? 3 : 1) : haDias(5) })
+clientes.forEach((c, i) => { c.criado_em = haDias([240, 400, 45, 600][i]); c.whatsapp = ['21999990000', '', '', ''][i]; c.inicio_parceria = null })
+clientes[0].inicio_parceria = iso0(haDias(240))
+function iso0(t) { return t.slice(0, 10) }
+const relatoriosDemo = []
+const marcosDemo = [
+  { id: 'm1', cliente_id: 'bella', data: iso0(haDias(200)), titulo: 'Primeiro mês com agenda cheia', descricao: 'Terça a sábado lotados depois da série "Mito ou verdade".', tipo: 'conquista' },
+  { id: 'm2', cliente_id: 'bella', data: iso0(haDias(90)), titulo: 'Lançamento do pacote Pele Renovada', descricao: '', tipo: 'entrega' },
+]
+const npsDemo = [
+  { cliente_id: 'bella', mes: mesPassado, nota: 10, comentario: 'Amando o portal!' }, { cliente_id: 'bella', mes: mesRetrasado, nota: 9, comentario: '' },
+  { cliente_id: 'ribeiro', mes: mesPassado, nota: 6, comentario: 'Os posts estão demorando para chegar.' }, { cliente_id: 'ribeiro', mes: mesRetrasado, nota: 9, comentario: '' },
+]
+const triAtual = `${ANO}-T${Math.floor(MES / 3) + 1}`
+const metasDemo = [
+  { id: 'q1', cliente_id: 'bella', trimestre: triAtual, titulo: 'Seguidores novos', alvo: 600, atual: 410, unidade: 'seguidores', ordem: 0 },
+  { id: 'q2', cliente_id: 'bella', trimestre: triAtual, titulo: 'Avaliações agendadas pelo Instagram', alvo: 90, atual: 71, unidade: 'avaliações', ordem: 1 },
+  { id: 'q3', cliente_id: 'bella', trimestre: triAtual, titulo: 'Posts publicados', alvo: 48, atual: 30, unidade: 'posts', ordem: 2 },
+]
+const onbDemo = { bella: { contrato: true, reuniao: true, acessos: true }, ribeiro: { contrato: true, reuniao: true }, grao: { contrato: true } }
+const datasDemo = [{ id: 'dt1', cliente_id: 'bella', data: `${ANO}-${String(MES + 2 > 12 ? 1 : MES + 2).padStart(2, '0')}-05`, titulo: 'Aniversário da Bella Derme', ideia: 'Sorteio de uma limpeza de pele e vídeo da Dra. contando a história.', anual: true }]
+const capDemo = { 'u-carol': 10, 'u-ana': 18 }
+const pacotesDemo = [
+  { id: 'pk1', nome: 'Essencial', preco: 1800, ordem: 0, descricao: 'Presença organizada e constante no Instagram.', itens: 'Imersão e Base da marca\nLinha editorial\n12 posts por mês\nAprovação pelo portal\nRelatório mensal' },
+  { id: 'pk2', nome: 'Crescimento', preco: 2800, ordem: 1, descricao: 'Conteúdo estratégico com mais formatos e acompanhamento de perto.', itens: 'Tudo do Essencial\n16 posts por mês com Reels\nRoteiros de stories\nReunião mensal de resultados' },
+  { id: 'pk3', nome: 'Completo', preco: 4200, ordem: 2, descricao: 'Conteúdo e anúncios trabalhando juntos para gerar clientes.', itens: 'Tudo do Crescimento\nGestão de tráfego pago (Meta Ads)\n4 criativos de anúncio por mês\nPainel de resultados dos anúncios' },
+]
+const propostasDemo = []
+
 const paginas = {}
 const eventos = []
 const arquivos = []
@@ -162,6 +195,7 @@ export function demoApi() {
     editarCliente: (cid, d) => espera(Object.assign(clientes.find((c) => c.id === cid), d)),
 
     todosPosts: () => espera(posts.filter((p) => p.etapa !== 'ideia')),
+    todasIdeias: () => espera(posts.filter((p) => p.etapa === 'ideia')),
     posts: (cid) => espera(posts.filter((p) => p.cliente_id === cid && (perfil.papel !== 'cliente' || p.etapa !== 'ideia')).sort((a, b) => (a.data || '9').localeCompare(b.data || '9'))),
     excluirPost: (pid) => { posts.splice(posts.findIndex((p) => p.id === pid), 1); return espera(true) },
     contas: (cid) => espera(contas.filter((c) => c.cliente_id === cid)),
@@ -217,6 +251,36 @@ export function demoApi() {
     excluirCriativo: (xid) => { criativos.splice(criativos.findIndex((x) => x.id === xid), 1); return espera(true) },
     aprovarCriativo: (xid) => espera(Object.assign(criativos.find((x) => x.id === xid), { etapa: 'final' })),
     ajusteCriativo: (xid, texto) => espera(Object.assign(criativos.find((x) => x.id === xid), { ajuste: texto })),
+    relatorio: (cid, mes) => espera(relatoriosDemo.find((r) => r.cliente_id === cid && r.mes === mes) || null),
+    salvarRelatorio: (cid, mes, d) => { const r = relatoriosDemo.find((x) => x.cliente_id === cid && x.mes === mes); if (r) Object.assign(r, d); else relatoriosDemo.push({ cliente_id: cid, mes, ...d }); return espera(true) },
+    marcos: (cid) => espera(marcosDemo.filter((m) => m.cliente_id === cid).sort((a, b) => b.data.localeCompare(a.data))),
+    salvarMarco: (cid, d) => { if (d.id) return espera(Object.assign(marcosDemo.find((m) => m.id === d.id), d)); const m = { ...d, id: id(), cliente_id: cid }; marcosDemo.push(m); return espera(m) },
+    excluirMarco: (mid) => { marcosDemo.splice(marcosDemo.findIndex((m) => m.id === mid), 1); return espera(true) },
+    nps: (cid) => espera(npsDemo.filter((n) => n.cliente_id === cid).sort((a, b) => b.mes.localeCompare(a.mes))),
+    todosNps: () => espera(npsDemo),
+    darNota: (cid, mes, nota, comentario) => { const n = npsDemo.find((x) => x.cliente_id === cid && x.mes === mes); if (n) Object.assign(n, { nota, comentario }); else npsDemo.push({ cliente_id: cid, mes, nota, comentario }); return espera(true) },
+    metas: (cid) => espera(metasDemo.filter((m) => m.cliente_id === cid)),
+    todasMetas: () => espera(metasDemo),
+    salvarMeta: (cid, d) => { if (d.id) return espera(Object.assign(metasDemo.find((m) => m.id === d.id), d)); const m = { ...d, id: id(), cliente_id: cid }; metasDemo.push(m); return espera(m) },
+    excluirMeta: (mid) => { metasDemo.splice(metasDemo.findIndex((m) => m.id === mid), 1); return espera(true) },
+    onboarding: (cid) => espera(onbDemo[cid] || {}),
+    todoOnboarding: () => espera(Object.entries(onbDemo).flatMap(([cid, o]) => Object.entries(o).map(([item, feito]) => ({ cliente_id: cid, item, feito })))),
+    marcarOnboarding: (cid, item, feito) => { (onbDemo[cid] ||= {})[item] = feito; return espera(true) },
+    temFotos: (cid) => espera(arquivos.some((a) => a.cliente_id === cid)),
+    clientesComFotos: () => espera([...new Set(arquivos.map((a) => a.cliente_id))]),
+    clientesComAcesso: () => espera(['bella']),
+    datasCliente: (cid) => espera(datasDemo.filter((d) => d.cliente_id === cid)),
+    todasDatasCliente: () => espera(datasDemo),
+    salvarData: (cid, d) => { if (d.id) return espera(Object.assign(datasDemo.find((x) => x.id === d.id), d)); const x = { ...d, id: id(), cliente_id: cid }; datasDemo.push(x); return espera(x) },
+    excluirData: (did) => { datasDemo.splice(datasDemo.findIndex((x) => x.id === did), 1); return espera(true) },
+    capacidade: () => espera(capDemo),
+    salvarCapacidade: (pid, n) => { capDemo[pid] = n; return espera(true) },
+    pacotes: () => espera([...pacotesDemo].sort((a, b) => a.ordem - b.ordem)),
+    salvarPacote: (d) => { if (d.id) return espera(Object.assign(pacotesDemo.find((x) => x.id === d.id), d)); const x = { ...d, id: id() }; pacotesDemo.push(x); return espera(x) },
+    excluirPacote: (pid) => { pacotesDemo.splice(pacotesDemo.findIndex((x) => x.id === pid), 1); return espera(true) },
+    propostas: () => espera(propostasDemo),
+    salvarProposta: (d) => { if (d.id) return espera(Object.assign(propostasDemo.find((x) => x.id === d.id), d)); const x = { ...d, id: id(), criado_em: new Date().toISOString() }; propostasDemo.unshift(x); return espera(x) },
+    excluirProposta: (pid) => { propostasDemo.splice(propostasDemo.findIndex((x) => x.id === pid), 1); return espera(true) },
     todasContas: () => espera(contas),
     contratos: () => espera(contratosDemo),
     salvarContrato: (cid, d) => { const c = contratosDemo.find((x) => x.cliente_id === cid); if (c) Object.assign(c, d); else contratosDemo.push({ ...d, cliente_id: cid }); return espera(true) },

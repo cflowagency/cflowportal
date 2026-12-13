@@ -3,17 +3,18 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.js'
 import { Icon } from '../components/Icon.jsx'
 import { useCarregar, Carregando, Modal, BotaoFechar, useToast } from '../lib/ui.jsx'
+import Lembretes from '../components/Lembretes.jsx'
 import { precisaCliente, grad, iniciais, baseInfo, fmtData, CORES } from '../lib/constants.js'
 
 export default function Painel() {
   const { data, erro, carregando, recarregar } = useCarregar(async () => {
-    const [clientes, posts, pend, bases] = await Promise.all([api.clientes(), api.todosPosts(), api.todasPendencias(), api.todasBases()])
-    return { clientes, posts, pend, bases }
+    const [clientes, posts, pend, bases, criativos] = await Promise.all([api.clientes(), api.todosPosts(), api.todasPendencias(), api.todasBases(), api.todosCriativos().catch(() => [])])
+    return { clientes, posts, pend, bases, criativos }
   }, [], 'painel')
   const [novo, setNovo] = useState(false)
   if (carregando && !data) return <Carregando />
   if (erro) return <Carregando erro={erro} />
-  const { clientes, posts, pend, bases } = data
+  const { clientes, posts, pend, bases, criativos } = data
   const nome = (cid) => clientes.find((c) => c.id === cid)
   const baseDe = (cid) => Object.fromEntries(bases.filter((b) => b.cliente_id === cid).map((b) => [b.bloco, b.campos]))
 
@@ -42,6 +43,8 @@ export default function Painel() {
           )
         }) : <div className="empty"><div className="ic"><Icon name="check" /></div><b>Tudo em dia</b><p className="sub">Nenhum post esperando a equipe.</p></div>}
       </section>
+
+      <Lembretes clientes={clientes} posts={posts} criativos={criativos} />
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
         <div className="sec-head"><div><h1 className="h1">Clientes</h1><p className="sub">Selecione um cliente para abrir o espaço dele</p></div><span className="pill">{clientes.filter((c) => !c.interno).length} ativos</span></div>

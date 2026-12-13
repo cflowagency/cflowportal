@@ -22,7 +22,8 @@ export const grad = (cor) => ({ background: `var(--g-${cor || 'purple'})` })
 export const iniciais = (n = '') => n.split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
 
 export const TABS = [
-  ['inicio', 'Início', 'home'], ['base', 'Base da marca', 'book'], ['estrategia', 'Estratégia', 'compass'],
+  ['inicio', 'Início', 'home'], ['primeiros', 'Primeiros passos', 'check'], ['relatorio', 'Relatório do mês', 'chart'],
+  ['trimestre', 'Metas do trimestre', 'target'], ['historia', 'Linha do tempo', 'clock'], ['base', 'Base da marca', 'book'], ['estrategia', 'Estratégia', 'compass'],
   ['linha', 'Linha editorial', 'list'], ['datas', 'Datas do nicho', 'flag'], ['fotos', 'Fotos e materiais', 'image'],
   ['calendario', 'Calendário', 'cal'], ['producao', 'Produção', 'folder', 'equipe'], ['feed', 'Prévia do feed', 'image'],
   ['frequencia', 'Frequência', 'clock'], ['criativos', 'Criativos de anúncio', 'spark'], ['referencias', 'Referências', 'target'], ['benchmarking', 'Benchmarking', 'compass', 'equipe'],

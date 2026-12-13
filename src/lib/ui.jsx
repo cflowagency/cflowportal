@@ -104,3 +104,12 @@ export function LinkAcesso({ pessoa }) {
     </div>
   )
 }
+
+// aviso quando falta rodar o SQL novo no Supabase
+export function FaltaBanco({ erro }) {
+  return (
+    <section className="card pad"><div className="empty"><div className="ic"><Icon name="settings" /></div><b>Falta atualizar o banco de dados</b>
+      <p className="sub">Rode o arquivo supabase/migracoes/rodar_agora_tudo.sql no SQL Editor do Supabase e abra esta página de novo.</p>
+      {erro && <p className="sub" style={{ fontSize: 12 }}>{erro}</p>}</div></section>
+  )
+}

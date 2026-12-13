@@ -30,6 +30,8 @@ export function Sidebar({ perfil, aberto, onTrocar }) {
               <NavLink to="/" className={() => (loc.pathname.startsWith('/c/') && !naNossa ? 'on' : '')}><Icon name="folder" />Clientes</NavLink>
               {nossa && <NavLink to={`/c/${nossa.id}/inicio`} className={() => (naNossa ? 'on' : '')}><Icon name="spark" />CFLOW (nossa marca)</NavLink>}
               <NavLink to="/equipe" className={cls}><Icon name="users" />Equipe</NavLink>
+              {perfil.papel === 'admin' && <NavLink to="/capacidade" className={cls}><Icon name="clock" />Capacidade da equipe</NavLink>}
+              {perfil.mestre && <NavLink to="/proposta" className={cls}><Icon name="spark" />Gerar proposta</NavLink>}
             </>}
         <NavLink to="/config" className={cls}><Icon name="settings" />Configurações</NavLink>
       </nav>

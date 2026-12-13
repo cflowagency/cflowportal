@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon.jsx'
 import { PostCard, PostModal } from '../components/Post.jsx'
 import { precisaCliente, baseInfo, etapaNome, fmtData } from '../lib/constants.js'
+import Satisfacao from '../components/Satisfacao.jsx'
+import { useOnboarding } from './Primeiros.jsx'
 
-export default function Inicio({ c, posts, base, souCliente, recarregar }) {
+export default function Inicio({ c, posts, base, contas, souCliente, recarregar }) {
+  const onb = useOnboarding(c, posts, base, contas, souCliente).info
   const [aberto, setAberto] = useState(null)
   const need = posts.filter(precisaCliente)
   const prox = posts.filter((p) => p.etapa === 'agendado' || p.etapa === 'aprovado')
@@ -18,6 +21,13 @@ export default function Inicio({ c, posts, base, souCliente, recarregar }) {
         <p className="sub">Faltam {bi.total - bi.ok} blocos. A criação de conteúdo começa quando a base estiver completa.</p>
         <Link className="btn pri sm" to={`/c/${c.id}/base`} style={{ alignSelf: 'flex-start' }}>Ir para a base</Link>
       </section>}
+      {onb && onb.pct < 100 && !c.interno && <section className="card pad box">
+        <div className="sec-head"><div><span className="lbl">Primeiros passos</span><h3>{onb.ok} de {onb.total} passos concluídos</h3></div><b style={{ fontSize: 22, color: 'var(--primary)' }}>{onb.pct}%</b></div>
+        <div className="prog" style={{ height: 8 }}><i style={{ width: onb.pct + '%' }} /></div>
+        <p className="sub">Falta: {onb.itens.filter((i) => !i.feito).map((i) => i.t.toLowerCase()).slice(0, 3).join(', ')}{onb.total - onb.ok > 3 ? '…' : ''}</p>
+        <Link className="btn sm" to={`/c/${c.id}/primeiros`} style={{ alignSelf: 'flex-start' }}>Ver o checklist</Link>
+      </section>}
+      {!c.interno && <Satisfacao c={c} souCliente={souCliente} />}
       <section className="card pad box">
         <div className="sec-head">
           <div><h2 style={{ fontSize: 18, fontWeight: 600 }}>{souCliente ? 'Precisa de você' : 'Aguardando o cliente'}</h2><p className="sub">Toque no post para aprovar ou pedir ajuste.</p></div>
