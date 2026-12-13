@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Icon } from './Icon.jsx'
 import { api } from '../lib/api.js'
@@ -10,6 +11,9 @@ export function Sidebar({ perfil, aberto, onTrocar }) {
   const cliente = perfil.papel === 'cliente'
   const loc = useLocation()
   const cls = ({ isActive }) => (isActive ? 'on' : '')
+  const [nossa, setNossa] = useState(null) // espaço da própria CFLOW
+  useEffect(() => { if (!cliente) api.clientes().then((cs) => setNossa(cs.find((c) => c.interno) || null)).catch(() => {}) }, [cliente])
+  const naNossa = nossa && loc.pathname.startsWith(`/c/${nossa.id}/`)
   return (
     <aside className={`side ${aberto ? 'open' : ''}`}>
       <Logo />
@@ -21,7 +25,8 @@ export function Sidebar({ perfil, aberto, onTrocar }) {
             ))
           : <>
               <NavLink to="/" end className={cls}><Icon name="home" />Painel</NavLink>
-              <NavLink to="/" className={() => (loc.pathname.startsWith('/c/') ? 'on' : '')}><Icon name="folder" />Clientes</NavLink>
+              <NavLink to="/" className={() => (loc.pathname.startsWith('/c/') && !naNossa ? 'on' : '')}><Icon name="folder" />Clientes</NavLink>
+              {nossa && <NavLink to={`/c/${nossa.id}/inicio`} className={() => (naNossa ? 'on' : '')}><Icon name="spark" />CFLOW (nossa marca)</NavLink>}
               <NavLink to="/equipe" className={cls}><Icon name="users" />Equipe</NavLink>
             </>}
         <NavLink to="/config" className={cls}><Icon name="settings" />Configurações</NavLink>

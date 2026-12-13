@@ -65,7 +65,7 @@ export default function Cliente({ perfil }) {
         {!souCliente && <>
           <span className="pill">{aguardando} aguardando cliente</span>
           <button className="btn sm" onClick={() => setConfig(true)}><Icon name="settings" />Configurações</button>
-          {perfil.papel === 'admin' && <button className="btn sm" onClick={() => setConvite(true)}><Icon name="users" />Acesso do cliente</button>}
+          {perfil.papel === 'admin' && !c.interno && <button className="btn sm" onClick={() => setConvite(true)}><Icon name="users" />Acesso do cliente</button>}
         </>}
       </div>
       <div className={souCliente ? 'mob-only' : ''}>{tabs}</div>

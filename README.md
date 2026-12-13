@@ -63,7 +63,8 @@ Quando um PR trouxer um arquivo novo em `supabase/migracoes/`, rode esse arquivo
 - `003_social_media.sql`: perfis do Instagram, linha editorial, ideias, produção, frequência de stories e resultados dos posts
 - `004_criativos.sql`: criativos de anúncio, referências e concorrentes, antes e depois autorizados
 - `005_trafego_e_ia.sql`: tráfego pago (Meta Ads) e textos com IA
-- `rodar_agora_004_e_005.sql`: os dois acima juntos, para rodar de uma vez
+- `006_cflow_propria.sql`: cria o espaço da própria CFLOW, que funciona como um cliente (social media, criativos, tráfego e IA da nossa marca)
+- `rodar_agora_tudo.sql`: 004, 005 e 006 juntos, para rodar de uma vez
 
 ## Tráfego pago (Meta Ads) e textos com IA
 Duas funções do Supabase, publicadas como as outras (Edge Functions → Deploy a new function, ou `supabase functions deploy meta-sync` e `supabase functions deploy ia`), com "Verify JWT" desligado (elas conferem o login sozinhas).

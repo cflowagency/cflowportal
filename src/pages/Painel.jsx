@@ -44,9 +44,9 @@ export default function Painel() {
       </section>
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <div className="sec-head"><div><h1 className="h1">Clientes</h1><p className="sub">Selecione um cliente para abrir o espaço dele</p></div><span className="pill">{clientes.length} ativos</span></div>
+        <div className="sec-head"><div><h1 className="h1">Clientes</h1><p className="sub">Selecione um cliente para abrir o espaço dele</p></div><span className="pill">{clientes.filter((c) => !c.interno).length} ativos</span></div>
         <div className="grid">
-          {clientes.map((c) => {
+          {[...clientes].sort((x, y) => (y.interno ? 1 : 0) - (x.interno ? 1 : 0)).map((c) => {
             const a = posts.filter((p) => p.cliente_id === c.id && precisaCliente(p)).length
             const pa = pend.filter((p) => p.cliente_id === c.id && !p.feito).length
             const bi = baseInfo(baseDe(c.id))
