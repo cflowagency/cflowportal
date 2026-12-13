@@ -328,3 +328,45 @@ textarea:focus{outline:none;border-color:var(--primary)}
 .semana td:first-child,.semana th:first-child{text-align:left}
 .semana input{width:54px;text-align:center;background:hsl(217 33% 8%);border:1px solid var(--border);border-radius:8px;padding:6px}
 .ok-dia{color:var(--good);font-weight:700}.nao-dia{color:var(--bad);opacity:.7}
+
+/* ---------- relatório, metas, linha do tempo, satisfação, capacidade e proposta ---------- */
+.sel{background:hsl(217 33% 8%);border:1px solid var(--border);border-radius:10px;padding:9px 12px;color:var(--fg)}
+.txt-area{width:100%;background:hsl(217 33% 8%);border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit;font-size:14px;line-height:1.5;resize:vertical}
+.num-in{width:90px;background:hsl(217 33% 8%);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.nps{display:flex;flex-wrap:wrap;gap:6px}
+.nps button{width:42px;height:42px;border-radius:10px;border:1px solid var(--border);background:hsl(217 33% 8%);font-weight:700;font-size:15px;color:var(--fg)}
+.nps button.on{color:#0b1220}
+@media (max-width:640px){.nps button{width:calc((100% - 30px)/6)}}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.timeline li{display:flex;gap:14px;align-items:flex-start;position:relative;padding:0 0 22px}
+.timeline li:not(:last-child)::before{content:'';position:absolute;left:17px;top:38px;bottom:2px;width:2px;background:var(--border)}
+.tl-dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none}
+.tl-dot .svg{width:16px;height:16px}
+.tl-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;padding-top:2px}
+.prop-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+@media (max-width:1000px){.prop-grid{grid-template-columns:1fr}}
+.pac{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;margin-bottom:8px}
+.pac.on{border-color:var(--primary);background:hsl(213 89% 81% / .07)}
+.pac input{margin-top:4px}
+.proposta-doc{background:#fff;color:#0f172a;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px hsl(222 47% 3% / .5);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.proposta-doc header{background:hsl(222 47% 8%);color:#fff;padding:22px 28px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.proposta-doc header span{font-size:13px;color:hsl(213 89% 81%)}
+.pd-logo{font-size:24px;font-weight:800;letter-spacing:.04em}
+.pd-logo b{color:hsl(213 89% 81%)}
+.pd-body{padding:28px;display:flex;flex-direction:column;gap:12px;font-size:14.5px;line-height:1.55}
+.pd-body h2{font-size:26px;font-weight:800;margin:0}
+.pd-body ol,.pd-body ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.pd-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:hsl(213 60% 45%);margin-top:8px}
+.pd-mut{color:#64748b;margin:0}
+.pd-pac{border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.pd-pac-h{display:flex;justify-content:space-between;gap:10px;font-size:16px}
+.pd-total{display:flex;justify-content:space-between;align-items:center;gap:10px;background:hsl(213 89% 95%);border-radius:12px;padding:16px 18px;margin-top:6px}
+.pd-total b{font-size:26px;color:hsl(222 47% 12%)}
+.pd-total small{font-size:14px;font-weight:500;color:#64748b}
+.proposta-doc footer{border-top:1px solid #e2e8f0;padding:14px 28px;font-size:12px;color:#64748b}
+@media print{
+  body *{visibility:hidden}
+  .proposta-doc,.proposta-doc *{visibility:visible}
+  .proposta-doc{position:absolute;left:0;top:0;width:100%;box-shadow:none;border-radius:0}
+  @page{margin:0}
+}

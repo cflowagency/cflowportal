@@ -64,8 +64,10 @@ Quando um PR trouxer um arquivo novo em `supabase/migracoes/`, rode esse arquivo
 - `004_criativos.sql`: criativos de anúncio, referências e concorrentes, antes e depois autorizados
 - `005_trafego_e_ia.sql`: tráfego pago (Meta Ads) e textos com IA
 - `006_cflow_propria.sql`: cria o espaço da própria CFLOW, que funciona como um cliente (social media, criativos, tráfego e IA da nossa marca)
-- `rodar_agora_tudo.sql`: 004, 005 e 006 juntos, para rodar de uma vez
+- `007_financeiro.sql`: contratos e financeiro (só login mestre)
 - `008_benchmarking.sql`: relatórios do agente de benchmarking
+- `009_crescimento.sql`: relatório do mês, linha do tempo, satisfação (NPS), metas do trimestre, primeiros passos, datas do cliente, capacidade da equipe, lembretes de aprovação parada e gerador de proposta
+- `rodar_agora_tudo.sql`: tudo de 004 a 009 junto, para rodar de uma vez (pode rodar de novo sem problema)
 
 ## Tráfego pago (Meta Ads) e textos com IA
 Duas funções do Supabase, publicadas como as outras (Edge Functions → Deploy a new function, ou `supabase functions deploy meta-sync` e `supabase functions deploy ia`), com "Verify JWT" desligado (elas conferem o login sozinhas).

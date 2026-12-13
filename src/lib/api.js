@@ -62,6 +62,7 @@ function realApi() {
     editarCliente: async (id, d) => ok(await sb.from('clientes').update(d).eq('id', id).select().single()),
 
     todosPosts: async () => ok(await sb.from('posts').select('*').neq('etapa', 'ideia').order('data')),
+    todasIdeias: async () => ok(await sb.from('posts').select('cliente_id, titulo, referencia').eq('etapa', 'ideia')),
     posts: async (cid) => {
       const rows = ok(await sb.from('posts').select('*').eq('cliente_id', cid).order('data'))
       await assinar(rows.filter((p) => !['texto', 'design'].includes(p.etapa)).map((p) => p.arte_url)).catch(() => {})
@@ -159,7 +160,7 @@ function realApi() {
     // painel mestre: dados de todos os clientes de uma vez
     todasContas: async () => ok(await sb.from('contas_sociais').select('id, cliente_id, nome, meta_posts_semana, meta_stories_dia')),
     todosStories: async (de, ate) => ok(await sb.from('stories_dia').select('cliente_id, conta_id, dia, qtd').gte('dia', de).lte('dia', ate)),
-    todosCriativos: async () => ok(await sb.from('criativos').select('id, cliente_id, nome, etapa, ajuste, prazo')),
+    todosCriativos: async () => ok(await sb.from('criativos').select('*')),
     trafegoGeral: async (de, ate) => {
       const out = []
       for (let i = 0; ; i += 1000) {
@@ -168,6 +169,62 @@ function realApi() {
       }
       return out
     },
+
+    // relatório do mês, linha do tempo, satisfação, metas, primeiros passos, datas (migração 009)
+    relatorio: async (cid, mes) => ok(await sb.from('relatorios').select('*').eq('cliente_id', cid).eq('mes', mes).maybeSingle()),
+    salvarRelatorio: async (cid, mes, d) => ok(await sb.from('relatorios').upsert({ ...d, cliente_id: cid, mes, atualizado_em: new Date().toISOString() })),
+    marcos: async (cid) => ok(await sb.from('marcos').select('*').eq('cliente_id', cid).order('data', { ascending: false })),
+    salvarMarco: async (cid, d) => {
+      const { id, criado_em, ...dados } = d
+      if (id) return ok(await sb.from('marcos').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('marcos').insert({ ...dados, cliente_id: cid }).select().single())
+    },
+    excluirMarco: async (id) => ok(await sb.from('marcos').delete().eq('id', id)),
+    nps: async (cid) => ok(await sb.from('nps').select('*').eq('cliente_id', cid).order('mes', { ascending: false })),
+    todosNps: async () => ok(await sb.from('nps').select('*')),
+    darNota: async (cid, mes, nota, comentario) => ok(await sb.from('nps').upsert({ cliente_id: cid, mes, nota, comentario, autor_id: await uid(), criado_em: new Date().toISOString() })),
+    metas: async (cid) => ok(await sb.from('metas_trimestre').select('*').eq('cliente_id', cid).order('ordem').order('criado_em')),
+    todasMetas: async () => ok(await sb.from('metas_trimestre').select('cliente_id, trimestre')),
+    salvarMeta: async (cid, d) => {
+      const { id, criado_em, ...dados } = d
+      if (id) return ok(await sb.from('metas_trimestre').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('metas_trimestre').insert({ ...dados, cliente_id: cid }).select().single())
+    },
+    excluirMeta: async (id) => ok(await sb.from('metas_trimestre').delete().eq('id', id)),
+    onboarding: async (cid) => Object.fromEntries(ok(await sb.from('onboarding').select('item, feito').eq('cliente_id', cid)).map((r) => [r.item, r.feito])),
+    todoOnboarding: async () => ok(await sb.from('onboarding').select('cliente_id, item, feito')),
+    marcarOnboarding: async (cid, item, feito) => ok(await sb.from('onboarding').upsert({ cliente_id: cid, item, feito, feito_em: feito ? new Date().toISOString() : null })),
+    temFotos: async (cid) => ok(await sb.from('arquivos').select('id').eq('cliente_id', cid).limit(1)).length > 0,
+    clientesComFotos: async () => [...new Set(ok(await sb.from('arquivos').select('cliente_id')).map((r) => r.cliente_id))],
+    clientesComAcesso: async () => [...new Set(ok(await sb.from('perfis').select('cliente_id').eq('papel', 'cliente')).map((r) => r.cliente_id))],
+    datasCliente: async (cid) => ok(await sb.from('datas_cliente').select('*').eq('cliente_id', cid).order('data')),
+    todasDatasCliente: async () => ok(await sb.from('datas_cliente').select('*')),
+    salvarData: async (cid, d) => {
+      const { id, criado_em, ...dados } = d
+      if (id) return ok(await sb.from('datas_cliente').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('datas_cliente').insert({ ...dados, cliente_id: cid }).select().single())
+    },
+    excluirData: async (id) => ok(await sb.from('datas_cliente').delete().eq('id', id)),
+
+    // capacidade da equipe
+    capacidade: async () => Object.fromEntries(ok(await sb.from('capacidade').select('*')).map((r) => [r.perfil_id, r.pecas_semana])),
+    salvarCapacidade: async (perfil_id, pecas_semana) => ok(await sb.from('capacidade').upsert({ perfil_id, pecas_semana })),
+
+    // gerador de proposta (só login mestre)
+    pacotes: async () => ok(await sb.from('pacotes').select('*').order('ordem').order('preco')),
+    salvarPacote: async (d) => {
+      const { id, ...dados } = d
+      if (id) return ok(await sb.from('pacotes').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('pacotes').insert(dados).select().single())
+    },
+    excluirPacote: async (id) => ok(await sb.from('pacotes').delete().eq('id', id)),
+    propostas: async () => ok(await sb.from('propostas').select('*').order('criado_em', { ascending: false }).limit(50)),
+    salvarProposta: async (d) => {
+      const { id, criado_em, ...dados } = d
+      if (id) return ok(await sb.from('propostas').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('propostas').insert(dados).select().single())
+    },
+    excluirProposta: async (id) => ok(await sb.from('propostas').delete().eq('id', id)),
 
     // financeiro (só login mestre; o banco bloqueia para os outros)
     contratos: async () => ok(await sb.from('contratos').select('*')),

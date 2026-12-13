@@ -20,6 +20,11 @@ import Textos from '../tabs/Textos.jsx'
 import Criativos from '../tabs/Criativos.jsx'
 import Referencias from '../tabs/Referencias.jsx'
 import Benchmarking from '../tabs/Benchmarking.jsx'
+import Primeiros from '../tabs/Primeiros.jsx'
+import Relatorio from '../tabs/Relatorio.jsx'
+import Trimestre from '../tabs/Trimestre.jsx'
+import Historia from '../tabs/Historia.jsx'
+import Datas from '../tabs/Datas.jsx'
 import { SocialCtx } from '../components/Post.jsx'
 
 export default function Cliente({ perfil }) {
@@ -46,7 +51,8 @@ export default function Cliente({ perfil }) {
     </div>
   )
   const conteudo = {
-    inicio: <Inicio {...ctx} />, base: <Base {...ctx} />, calendario: <Calendario {...ctx} />,
+    inicio: <Inicio {...ctx} />, primeiros: <Primeiros {...ctx} />, relatorio: <Relatorio {...ctx} />,
+    trimestre: <Trimestre {...ctx} />, historia: <Historia {...ctx} />, datas: <Datas {...ctx} />, base: <Base {...ctx} />, calendario: <Calendario {...ctx} />,
     fotos: <Fotos {...ctx} />, pendencias: <Pendencias {...ctx} />,
     linha: <Linha {...ctx} />, feed: <Feed {...ctx} />, frequencia: <Frequencia {...ctx} />, analises: <Indicadores {...ctx} />,
     trafego: <Trafego {...ctx} />, textos: souCliente ? <Inicio {...ctx} /> : <Textos {...ctx} />,
@@ -115,6 +121,7 @@ function ConfigCliente({ c, admin, onClose, onSalvo }) {
     nome: c.nome || '', nicho: c.nicho || '', contato: c.contato || '', cor: c.cor || 'purple', logo_url: c.logo_url || null,
     meta_label: c.meta_label || '', meta_alvo: c.meta_alvo ?? '', meta_atual: c.meta_atual ?? '', trello_list_id: c.trello_list_id || '',
     ...('meta_conta_id' in c ? { meta_conta_id: c.meta_conta_id || '' } : {}),
+    ...('whatsapp' in c ? { whatsapp: c.whatsapp || '', inicio_parceria: c.inicio_parceria || '' } : {}),
   })
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -127,6 +134,7 @@ function ConfigCliente({ c, admin, onClose, onSalvo }) {
     try {
       const dados = { ...d, meta_alvo: num(d.meta_alvo), meta_atual: num(d.meta_atual), trello_list_id: d.trello_list_id.trim() || null }
       if (!admin) delete dados.trello_list_id
+      if ('inicio_parceria' in dados) dados.inicio_parceria = dados.inicio_parceria || null
       if ('meta_conta_id' in dados) dados.meta_conta_id = String(dados.meta_conta_id).replace(/\D/g, '') || null
       await api.editarCliente(c.id, dados); toast('Cliente atualizado'); onSalvo()
     } catch (er) { setErro(er.message) }
@@ -145,6 +153,10 @@ function ConfigCliente({ c, admin, onClose, onSalvo }) {
         <label className="fld"><span>Nome da marca</span><input required value={d.nome} onChange={set('nome')} /></label>
         <label className="fld"><span>Nicho</span><input value={d.nicho} onChange={set('nicho')} /></label>
         <label className="fld"><span>Pessoa de contato</span><input value={d.contato} onChange={set('contato')} /></label>
+        {'whatsapp' in d && <div className="cols" style={{ gap: 12 }}>
+          <label className="fld"><span>WhatsApp do cliente</span><input inputMode="tel" value={d.whatsapp} onChange={set('whatsapp')} placeholder="(21) 99999-0000" /></label>
+          <label className="fld"><span>Começo da parceria</span><input type="date" value={d.inicio_parceria} onChange={set('inicio_parceria')} /></label>
+        </div>}
         <fieldset className="fld"><legend>Cor do cartão</legend>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{CORES.map((k) => (
             <button type="button" key={k} onClick={() => setD({ ...d, cor: k })} aria-label={k} style={{ ...grad(k), width: 36, height: 36, borderRadius: 10, border: d.cor === k ? '2px solid var(--fg)' : '2px solid transparent' }} />

@@ -5,6 +5,8 @@ import { Icon } from '../components/Icon.jsx'
 import { useCarregar, Carregando } from '../lib/ui.jsx'
 import { resumoMes, reais as reaisCentavos } from './Financeiro.jsx'
 import { ETAPAS_CR } from '../tabs/Criativos.jsx'
+import Lembretes from '../components/Lembretes.jsx'
+import { paradosDoCliente, onboardingInfo, saudeCliente, upsellCliente, proximasDatas, temPostDaData, AVISO_DIAS, mesAnterior, corNota, nomeMes } from '../lib/crescimento.js'
 import { grad, iniciais, baseInfo, fmtData, iso, segundaDe, somarDias, naGrade, ORDEM, ETAPAS, MESES } from '../lib/constants.js'
 
 const reais = (n) => (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -26,14 +28,19 @@ export default function Mestre() {
       api.todosCriativos().catch(() => []), api.trafegoGeral(de30, hoje).catch(() => []),
       api.lancamentos().catch(() => null),
     ])
-    return { clientes, posts, pend, bases, contas, stories, criativos, trafego, lanc: fin }
+    const [nps, onb, comFotos, comAcesso, metas, contratos, datasCli, ideias] = await Promise.all([
+      api.todosNps().catch(() => []), api.todoOnboarding().catch(() => []), api.clientesComFotos().catch(() => []),
+      api.clientesComAcesso().catch(() => []), api.todasMetas().catch(() => []), api.contratos().catch(() => []),
+      api.todasDatasCliente().catch(() => []), api.todasIdeias().catch(() => []),
+    ])
+    return { clientes, posts, pend, bases, contas, stories, criativos, trafego, lanc: fin, nps, onb, comFotos, comAcesso, metas, contratos, datasCli, ideias }
   }, [hoje], 'mestre')
   const [filtro, setFiltro] = useState('')
   const [tudo, setTudo] = useState(false)
 
   if (carregando && !data) return <Carregando />
   if (erro) return <Carregando erro={erro} />
-  const { clientes, posts, pend, bases, contas, stories, criativos, trafego, lanc } = data
+  const { clientes, posts, pend, bases, contas, stories, criativos, trafego, lanc, nps, onb, comFotos, comAcesso, metas, contratos, datasCli, ideias } = data
   const fin = lanc ? resumoMes(lanc, mes, hoje) : null
   const cli = (cid) => clientes.find((c) => c.id === cid)
 
@@ -49,9 +56,21 @@ export default function Mestre() {
     const diasStories = dias.filter((d) => d <= hoje).length * cts.filter((ct) => ct.meta_stories_dia > 0).length
     const crs = criativos.filter((x) => x.cliente_id === c.id)
     const tr = trafego.filter((r) => r.cliente_id === c.id)
-    const bi = baseInfo(Object.fromEntries(bases.filter((b) => b.cliente_id === c.id).map((b) => [b.bloco, b.campos])))
+    const base = Object.fromEntries(bases.filter((b) => b.cliente_id === c.id).map((b) => [b.bloco, b.campos]))
+    const bi = baseInfo(base)
+    const parados = paradosDoCliente(c.id, posts, criativos)
+    const notas = nps.filter((x) => x.cliente_id === c.id)
+    const ob = onboardingInfo({ marcados: Object.fromEntries(onb.filter((o) => o.cliente_id === c.id).map((o) => [o.item, o.feito])), base, contas: cts, posts: ps,
+      temFotos: comFotos.includes(c.id), temAcesso: comAcesso.includes(c.id), temMetas: metas.some((m) => m.cliente_id === c.id) })
+    const pubMes = noMes.filter((p) => p.etapa === 'publicado').length
+    const contatos30 = tr.reduce((t, r) => t + (r.leads || 0) + (r.conversas || 0), 0)
+    const saude = saudeCliente({ c, parados, ajustes: ps.filter((p) => p.ajuste).length + crs.filter((x) => x.ajuste).length,
+      atrasoPagamento: fin ? fin.atrasadas.filter((l) => l.cliente_id === c.id).length : 0, notas, publicados: pubMes, metaMes: metaSemana * 4,
+      pendAtrasadasCflow: pend.filter((p) => p.cliente_id === c.id && !p.feito && p.com_quem === 'CFLOW' && p.prazo && p.prazo < hoje).length, onboarding: ob })
+    const upsell = upsellCliente({ c, contrato: contratos.find((x) => x.cliente_id === c.id), notas, publicados: pubMes, metaMes: metaSemana * 4,
+      temTrafego: tr.length > 0 || !!c.meta_conta_id, criativosNoAr: crs.filter((x) => x.etapa === 'no_ar').length, contatos30, contas: cts })
     return {
-      c, bi, temContas: cts.length > 0,
+      c, bi, temContas: cts.length > 0, parados, notas, ob, saude, upsell,
       planejados: noMes.length,
       publicados: noMes.filter((p) => p.etapa === 'publicado').length,
       metaMes: metaSemana * 4,
@@ -73,7 +92,7 @@ export default function Mestre() {
   // pendências de toda a operação, da mais urgente para a menos
   const em3 = iso(somarDias(agora, 3))
   const itens = []
-  const add = (o, quem, cid, titulo, detalhe, link) => itens.push({ o, quem, c: cli(cid), titulo, detalhe, link })
+  const add = (o, quem, cid, titulo, detalhe, link, tag) => itens.push({ o, quem, c: cli(cid), titulo, detalhe, link, tag })
   posts.forEach((p) => {
     const lk = `/c/${p.cliente_id}/calendario?post=${p.id}`
     const d = p.data ? ` · ${fmtData(p.data)}` : ''
@@ -100,6 +119,15 @@ export default function Mestre() {
     if (l.temContas && l.semana < l.metaSemana) add(4, 'CFLOW', l.c.id, 'Frequência da semana abaixo da meta', `${l.semana} de ${l.metaSemana} posts planejados nesta semana`, `/c/${l.c.id}/frequencia`)
     if (!l.c.interno && !l.bi.pronta) add(6, 'CFLOW', l.c.id, 'Base da marca incompleta', `${l.bi.ok} de ${l.bi.total} blocos preenchidos`, `/c/${l.c.id}/base`)
   })
+  linhas.forEach((l) => {
+    const [ult, ant] = [...l.notas].sort((a, b) => b.mes.localeCompare(a.mes))
+    if (ult && ult.mes >= mesAnterior(mes) && (ult.nota <= 6 || (ant && ant.nota - ult.nota >= 2)))
+      add(0, 'CFLOW', l.c.id, `Satisfação ${ult.nota <= 6 ? 'baixa' : 'caiu'}: nota ${ult.nota}${ant ? ` (antes ${ant.nota})` : ''}`, ult.comentario ? `“${ult.comentario}”` : `Resposta de ${nomeMes(ult.mes).toLowerCase()}`, `/c/${l.c.id}/inicio`, 'Satisfação')
+    if (l.c.interno) return
+    proximasDatas(l.c, datasCli.filter((d) => d.cliente_id === l.c.id), AVISO_DIAS)
+      .filter((d) => !temPostDaData([...posts, ...ideias].filter((p) => p.cliente_id === l.c.id), d))
+      .forEach((d) => add(4, 'CFLOW', l.c.id, `Data chegando: ${d.titulo}`, `${fmtData(d.data)} · faltam ${d.faltam} dias e ainda não tem post`, `/c/${l.c.id}/datas`, 'Data'))
+  })
   itens.sort((a, b) => a.o - b.o || (a.c?.nome || '').localeCompare(b.c?.nome || ''))
   const vis = itens.filter((i) => !filtro || i.quem === filtro)
   const COR = ['st-ajuste', 'st-ajuste', 'st-aprovado', 'st-texto', 'st-design', 'st-publicado', 'st-publicado']
@@ -116,6 +144,10 @@ export default function Mestre() {
       <div className="sec-head">
         <div><span className="lbl">Só você vê esta página</span><h1 className="h1">Painel mestre</h1>
           <p className="sub">Números e pendências de toda a operação da CFLOW · {MESES[agora.getMonth()]} · semana de {fmtData(dias[0])} a {fmtData(dias[6])}</p></div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Link className="btn sm" to="/capacidade"><Icon name="users" />Capacidade da equipe</Link>
+          <Link className="btn sm pri" to="/proposta"><Icon name="spark" />Gerar proposta</Link>
+        </div>
       </div>
 
       <Link to="/financeiro" className="kpis" style={{ textDecoration: 'none', color: 'inherit' }} aria-label="Abrir o financeiro">
@@ -152,11 +184,46 @@ export default function Mestre() {
             <div style={{ ...grad(i.c?.cor), width: 40, height: 40, borderRadius: 10, display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 700, fontSize: 14, flex: 'none', overflow: 'hidden' }}>
               {i.c?.logo_url ? <img src={i.c.logo_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : iniciais(i.c?.nome)}</div>
             <div className="txt"><b>{i.titulo}</b><span>{i.c?.nome || 'CFLOW'} · {i.detalhe} · com {i.quem === 'CFLOW' ? 'a CFLOW' : 'o cliente'}</span></div>
-            <span className={`chip ${COR[i.o]}`}>{URG[i.o]}</span>
+            <span className={`chip ${COR[i.o]}`}>{i.tag || URG[i.o]}</span>
             <Link className="btn sm" to={i.link}>Abrir</Link>
           </div>
         )) : <div className="empty"><div className="ic"><Icon name="check" /></div><b>Tudo em dia</b><p className="sub">Nada pendente aqui.</p></div>}
         {vis.length > 12 && <button className="btn sm" style={{ alignSelf: 'center' }} onClick={() => setTudo(!tudo)}>{tudo ? 'Mostrar menos' : `Ver todas (${vis.length})`}</button>}
+      </section>
+
+      <section className="card pad box">
+        <div className="sec-head"><div><h2 style={{ fontSize: 18, fontWeight: 600 }}>Saúde dos clientes</h2>
+          <p className="sub">Nota de 0 a 100 que junta aprovações paradas, ajustes, pagamentos, satisfação, ritmo de entregas e primeiros passos. Quanto menor, maior o risco de cancelamento.</p></div></div>
+        <div className="tbl-wrap"><table>
+          <thead><tr><th>Cliente</th><th>Saúde</th><th>O que pesou</th><th>Satisfação</th><th>Primeiros passos</th></tr></thead>
+          <tbody>{linhas.filter((l) => !l.c.interno).sort((a, b) => a.saude.nota - b.saude.nota).map((l) => {
+            const [ult] = [...l.notas].sort((a, b) => b.mes.localeCompare(a.mes))
+            return (
+              <tr key={l.c.id}>
+                <td><Link to={`/c/${l.c.id}/inicio`} style={{ color: 'var(--fg)', fontWeight: 600 }}>{l.c.nome}</Link></td>
+                <td style={{ whiteSpace: 'nowrap' }}><b style={{ color: l.saude.cor, fontSize: 18 }}>{l.saude.nota}</b> <span className={`chip ${l.saude.cls}`}>{l.saude.nivel}</span></td>
+                <td className="sub" style={{ fontSize: 13 }}>{l.saude.motivos.length ? l.saude.motivos.join(' · ') : 'Nada preocupante'}</td>
+                <td>{ult ? <b style={{ color: corNota(ult.nota) }}>{ult.nota}</b> : '—'}{ult ? <div className="sub" style={{ fontSize: 12 }}>{nomeMes(ult.mes).toLowerCase()}</div> : null}</td>
+                <td style={{ minWidth: 110 }}>{l.ob.pct}%<div className="prog" style={{ marginTop: 6 }}><i style={{ width: l.ob.pct + '%' }} /></div></td>
+              </tr>
+            )
+          })}</tbody>
+        </table></div>
+      </section>
+
+      <Lembretes clientes={clientes} posts={posts} criativos={criativos} />
+
+      <section className="card pad box">
+        <div className="sec-head"><div><h2 style={{ fontSize: 18, fontWeight: 600 }}>Oportunidades de upsell</h2>
+          <p className="sub">Clientes prontos para um pacote maior, uma indicação ou uma renovação. Os serviços e o início do contrato vêm do Financeiro.</p></div>
+          <span className="pill">{linhas.reduce((t, l) => t + l.upsell.length, 0)}</span></div>
+        {linhas.some((l) => l.upsell.length) ? <div className="cols">{linhas.filter((l) => l.upsell.length).map((l) => (
+          <div key={l.c.id} className="kpi" style={{ gap: 10 }}>
+            <Link to={`/c/${l.c.id}/inicio`} style={{ color: 'var(--fg)', fontWeight: 700 }}>{l.c.nome}</Link>
+            {l.upsell.map((u) => <div key={u.t}><b style={{ fontSize: 15, color: 'var(--primary)' }}>{u.t}</b><span style={{ display: 'block' }}>{u.p}</span></div>)}
+            <Link className="btn sm" to={`/proposta?para=${encodeURIComponent(l.c.nome)}&nicho=${encodeURIComponent(l.c.nicho || '')}`} style={{ alignSelf: 'flex-start' }}>Gerar proposta</Link>
+          </div>
+        ))}</div> : <p className="sub">Nenhuma oportunidade clara agora. Elas aparecem quando o orgânico vai bem sem tráfego, a meta é batida ou a satisfação está alta.</p>}
       </section>
 
       <section className="card pad">
