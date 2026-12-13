@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, erroDoLink } from '../lib/api.js'
 import { useToast } from '../lib/ui.jsx'
+import { SenhaInput } from '../components/SenhaInput.jsx'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -25,7 +26,7 @@ export default function Login() {
         <div className="logo" style={{ padding: 0 }}><span>C<b>FLOW</b></span></div>
         <div><h1 className="h1" style={{ fontSize: 24 }}>Entrar no portal</h1><p className="sub">Use o e-mail do seu convite.</p></div>
         <label className="fld"><span>E-mail</span><input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        <label className="fld"><span>Senha</span><input id="senha" type="password" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
+        <label className="fld"><span>Senha</span><SenhaInput id="senha" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
         {erro && <p className="err">{erro}</p>}
         <button className="btn pri" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
         <button type="button" className="btn ghost sm" onClick={esqueci}>Esqueci minha senha</button>
@@ -77,7 +78,7 @@ export function NovaSenha() {
       <form className="card pad" onSubmit={salvar}>
         <div className="logo" style={{ padding: 0 }}><span>C<b>FLOW</b></span></div>
         <div><h1 className="h1" style={{ fontSize: 24 }}>Crie sua senha</h1><p className="sub">Você vai usar essa senha para entrar no portal.</p></div>
-        <label className="fld"><span>Nova senha</span><input id="nova" type="password" autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
+        <label className="fld"><span>Nova senha</span><SenhaInput id="nova" autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} /></label>
         {erro && <p className="err">{erro}</p>}
         <button className="btn pri" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar e entrar'}</button>
       </form>

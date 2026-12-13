@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../lib/api.js'
 import { Icon } from '../components/Icon.jsx'
+import { SenhaInput } from '../components/SenhaInput.jsx'
 import { Avatar, TrocarFoto, useToast } from '../lib/ui.jsx'
 import { FUNCOES } from '../lib/constants.js'
 
@@ -50,8 +51,8 @@ export default function Config({ perfil, onPerfil }) {
         <section className="card pad box">
           <span className="lbl">Senha</span>
           <form className="formcol" onSubmit={mudarSenha}>
-            <label className="fld"><span>Nova senha</span><input type="password" autoComplete="new-password" value={senha.a} onChange={(e) => setSenha({ ...senha, a: e.target.value })} /></label>
-            <label className="fld"><span>Repita a nova senha</span><input type="password" autoComplete="new-password" value={senha.b} onChange={(e) => setSenha({ ...senha, b: e.target.value })} /></label>
+            <label className="fld"><span>Nova senha</span><SenhaInput autoComplete="new-password" value={senha.a} onChange={(e) => setSenha({ ...senha, a: e.target.value })} /></label>
+            <label className="fld"><span>Repita a nova senha</span><SenhaInput autoComplete="new-password" value={senha.b} onChange={(e) => setSenha({ ...senha, b: e.target.value })} /></label>
             <div className="actions"><button className="btn">Trocar senha</button></div>
           </form>
           <span className="lbl" style={{ marginTop: 8 }}>Conta</span>

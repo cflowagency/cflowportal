@@ -302,3 +302,8 @@ textarea:focus{outline:none;border-color:var(--primary)}
 .link-acesso{display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:100%}
 .link-acesso textarea{width:100%;font-size:13px;min-height:0}
 .acesso-row{display:flex;flex-direction:column;gap:8px;padding:10px 0;border-bottom:1px solid var(--border)}
+.senha-wrap{position:relative}
+.fld .senha-wrap input{padding-right:44px}
+.senha-olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;background:none;border:0;border-radius:8px;color:var(--muted);cursor:pointer}
+.senha-olho:hover,.senha-olho:focus-visible{color:var(--fg)}
+.senha-olho .svg{width:18px;height:18px}
