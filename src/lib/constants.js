@@ -25,7 +25,7 @@ export const TABS = [
   ['inicio', 'Início', 'home'], ['base', 'Base da marca', 'book'], ['estrategia', 'Estratégia', 'compass'],
   ['linha', 'Linha editorial', 'list'], ['datas', 'Datas do nicho', 'flag'], ['fotos', 'Fotos e materiais', 'image'],
   ['calendario', 'Calendário', 'cal'], ['producao', 'Produção', 'folder', 'equipe'], ['feed', 'Prévia do feed', 'image'],
-  ['frequencia', 'Frequência', 'clock'], ['stories', 'Stories', 'video'], ['pendencias', 'Pendências', 'check'],
+  ['frequencia', 'Frequência', 'clock'], ['criativos', 'Criativos de anúncio', 'spark'], ['referencias', 'Referências', 'target'], ['stories', 'Stories', 'video'], ['pendencias', 'Pendências', 'check'],
   ['analises', 'Indicadores e metas', 'chart'], ['identidade', 'Identidade visual', 'palette'],
 ]
 // abas que o cliente vê (a 4ª posição 'equipe' marca as só da CFLOW)

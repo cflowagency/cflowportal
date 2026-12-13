@@ -61,6 +61,7 @@ As regras ficam no próprio banco (Row Level Security), então ninguém vê o qu
 Quando um PR trouxer um arquivo novo em `supabase/migracoes/`, rode esse arquivo uma vez no **SQL Editor** do Supabase antes (ou logo depois) do merge.
 - `002_fotos_e_config.sql`: fotos de perfil e logos
 - `003_social_media.sql`: perfis do Instagram, linha editorial, ideias, produção, frequência de stories e resultados dos posts
+- `004_criativos.sql`: criativos de anúncio, referências e concorrentes, antes e depois autorizados
 
 ## Fluxo de um post
 Ideia (só a equipe vê, pode ficar sem data) → 
