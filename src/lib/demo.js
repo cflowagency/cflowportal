@@ -47,6 +47,16 @@ posts.forEach((p, i) => {
 posts.push({ id: id(), cliente_id: 'bella', conta_id: 'cb1', data: null, tipo: 'Reels', etapa: 'ideia', titulo: 'Rotina de skincare da manhã em 30s', legenda: '', ajuste: '', pilar: 'Educação', quadro: '', referencia: '' })
 posts.push({ id: id(), cliente_id: 'bella', conta_id: 'cb1', data: null, tipo: 'Carrossel', etapa: 'ideia', titulo: '5 perguntas que todo mundo faz na primeira avaliação', legenda: '', ajuste: '', pilar: 'Educação', quadro: 'Mito ou verdade' })
 
+const criativos = [
+  { id: 'cr1', cliente_id: 'bella', nome: 'Limpeza de pele · prova social · dezembro', campanha: 'Agenda de dezembro', formatos: ['Feed 4:5', 'Stories/Reels 9:16'], briefing: 'Mostrar o resultado real de uma sessão. Público: mulheres 30-45. Não pode faltar: avaliação gratuita.', titulo_peca: 'Sua pele descansada em 1 sessão', texto_apoio: 'Avaliação de 40 minutos com a Dra. Fernanda', botao: 'Agende sua avaliação', copy: '', referencia: '', prazo: dia(20), etapa: 'aprovacao', ajuste: '', link_anuncio: '', criado_em: new Date().toISOString() },
+  { id: 'cr2', cliente_id: 'bella', nome: 'Mito ou verdade em vídeo', campanha: '', formatos: ['Stories/Reels 9:16'], briefing: 'Pegar o carrossel que mais salvou e virar vídeo da Dra. falando para a câmera.', titulo_peca: '', texto_apoio: '', botao: 'Saiba mais', copy: '', referencia: '', prazo: null, etapa: 'ideia', ajuste: '', link_anuncio: '', criado_em: new Date().toISOString() },
+  { id: 'cr3', cliente_id: 'bella', nome: 'Pacote Pele Renovada', campanha: 'Agenda de dezembro', formatos: ['Feed 1:1'], briefing: '4 sessões com condição de fim de ano.', titulo_peca: 'Pele renovada para as festas', texto_apoio: '', botao: 'Chamar no WhatsApp', copy: '', referencia: '', prazo: dia(15), etapa: 'no_ar', ajuste: '', link_anuncio: 'https://facebook.com/ads/library', criado_em: new Date().toISOString() },
+]
+const referencias = [
+  { id: 'rf1', cliente_id: 'bella', tipo: 'concorrente', nome: 'Clínica Pele Viva', instagram: '@clinicapeleviva', link: '', no_ar_desde: null, observacoes: 'Anúncio de antes e depois rodando há semanas. Gancho: "o que ninguém te conta sobre limpeza de pele".' },
+  { id: 'rf2', cliente_id: 'bella', tipo: 'referencia', nome: 'Vídeo de bastidor com legenda grande', instagram: '', link: 'https://instagram.com', no_ar_desde: null, observacoes: 'Corte rápido nos 3 primeiros segundos, texto na tela.' },
+]
+
 const BELLA = {
   negocio: [['História', 'Clínica aberta em 2019 pela Dra. Fernanda.'], ['O que vende', 'Procedimentos estéticos faciais e corporais.'], ['Carro-chefe', 'Limpeza de pele profunda.'], ['Ticket médio', 'R$ 350 por sessão'], ['Onde atende', 'Centro, seg a sáb, 8h às 19h'], ['Sazonalidade', 'Mais procura em mar–mai e out–dez']],
   servicos: [['Principais', 'Limpeza de pele, peeling, microagulhamento'], ['Pacotes', 'Pele renovada (4 sessões)'], ['Não fazemos', 'Procedimentos invasivos']],
@@ -142,7 +152,23 @@ export function demoApi() {
     salvarPagina: (cid, aba, secoes) => { paginas[cid + aba] = secoes; return espera(true) },
 
     arquivos: (cid) => Promise.resolve(arquivos.filter((a) => a.cliente_id === cid)),
-    enviarArquivo: (cid, pasta, file) => { const u = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''; const a = { id: id(), cliente_id: cid, pasta, nome: file.name, url: u, caminho: u }; arquivos.unshift(a); return Promise.resolve(a) },
+    enviarArquivo: (cid, pasta, file, extra = {}) => { const u = URL.createObjectURL(file); const a = { id: id(), cliente_id: cid, pasta, nome: file.name, url: u, caminho: u, autorizado: false, descricao: '', ...extra }; arquivos.unshift(a); return Promise.resolve(a) },
+    editarArquivo: (aid, d) => espera(Object.assign(arquivos.find((a) => a.id === aid), d)),
+    criativos: (cid) => espera(criativos.filter((x) => x.cliente_id === cid && (perfil.papel !== 'cliente' || x.etapa !== 'ideia'))),
+    salvarCriativo: (cid, d) => {
+      if (d.id) return espera(Object.assign(criativos.find((x) => x.id === d.id), d))
+      const x = { ajuste: '', etapa: 'ideia', formatos: [], ...d, id: id(), cliente_id: cid, criado_em: new Date().toISOString() }; criativos.unshift(x); return espera(x)
+    },
+    excluirCriativo: (xid) => { criativos.splice(criativos.findIndex((x) => x.id === xid), 1); return espera(true) },
+    aprovarCriativo: (xid) => espera(Object.assign(criativos.find((x) => x.id === xid), { etapa: 'final' })),
+    ajusteCriativo: (xid, texto) => espera(Object.assign(criativos.find((x) => x.id === xid), { ajuste: texto })),
+    referencias: (cid) => espera(referencias.filter((r) => r.cliente_id === cid)),
+    salvarReferencia: (cid, d) => {
+      if (d.id) return espera(Object.assign(referencias.find((r) => r.id === d.id), d))
+      const r = { ...d, id: id(), cliente_id: cid }; referencias.unshift(r); return espera(r)
+    },
+    excluirReferencia: (rid) => { referencias.splice(referencias.findIndex((r) => r.id === rid), 1); return espera(true) },
+    enviarPrint: (cid, file) => Promise.resolve(URL.createObjectURL(file)),
     urlArquivo: (c) => Promise.resolve(c),
     urlArquivoJa: (c) => c,
     enviarFoto: (pasta, file) => Promise.resolve(URL.createObjectURL(file)),

@@ -15,6 +15,8 @@ import Producao from '../tabs/Producao.jsx'
 import Feed from '../tabs/Feed.jsx'
 import Frequencia from '../tabs/Frequencia.jsx'
 import Indicadores from '../tabs/Indicadores.jsx'
+import Criativos from '../tabs/Criativos.jsx'
+import Referencias from '../tabs/Referencias.jsx'
 import { SocialCtx } from '../components/Post.jsx'
 
 export default function Cliente({ perfil }) {
@@ -44,6 +46,7 @@ export default function Cliente({ perfil }) {
     inicio: <Inicio {...ctx} />, base: <Base {...ctx} />, calendario: <Calendario {...ctx} />,
     fotos: <Fotos {...ctx} />, pendencias: <Pendencias {...ctx} />,
     linha: <Linha {...ctx} />, feed: <Feed {...ctx} />, frequencia: <Frequencia {...ctx} />, analises: <Indicadores {...ctx} />,
+    criativos: <Criativos {...ctx} />, referencias: <Referencias {...ctx} />,
     producao: souCliente ? <Inicio {...ctx} /> : <Producao {...ctx} />,
   }[aba] ?? <Pagina key={aba} aba={aba} {...ctx} />
 

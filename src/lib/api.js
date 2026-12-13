@@ -115,11 +115,42 @@ function realApi() {
       const { data } = await sb.storage.from('arquivos').createSignedUrls(rows.map((r) => r.caminho), 3600)
       return rows.map((r, i) => ({ ...r, url: data?.[i]?.signedUrl }))
     },
-    enviarArquivo: async (cid, pasta, file) => {
+    enviarArquivo: async (cid, pasta, file, extra = {}) => {
       const limpo = file.name.normalize('NFD').replace(/[^\w.\-]+/g, '_')
       const caminho = `${cid}/${pasta}/${Date.now()}-${limpo}`
       ok(await sb.storage.from('arquivos').upload(caminho, file))
-      return ok(await sb.from('arquivos').insert({ cliente_id: cid, pasta, nome: file.name, caminho, enviado_por: await uid() }).select().single())
+      return ok(await sb.from('arquivos').insert({ cliente_id: cid, pasta, nome: file.name, caminho, enviado_por: await uid(), ...extra }).select().single())
+    },
+    editarArquivo: async (id, d) => ok(await sb.from('arquivos').update(d).eq('id', id)),
+
+    // criativos de anúncio
+    criativos: async (cid) => ok(await sb.from('criativos').select('*').eq('cliente_id', cid).order('criado_em', { ascending: false })),
+    salvarCriativo: async (cid, d) => {
+      const { id, criado_em, ...dados } = d
+      if (id) return ok(await sb.from('criativos').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('criativos').insert({ ...dados, cliente_id: cid }).select().single())
+    },
+    excluirCriativo: async (id) => ok(await sb.from('criativos').delete().eq('id', id)),
+    aprovarCriativo: async (id) => ok(await sb.rpc('aprovar_criativo', { p_id: id })),
+    ajusteCriativo: async (id, texto) => ok(await sb.rpc('ajuste_criativo', { p_id: id, p_texto: texto })),
+
+    // referências e concorrentes
+    referencias: async (cid) => {
+      const rows = ok(await sb.from('referencias').select('*').eq('cliente_id', cid).order('criado_em', { ascending: false }))
+      await assinar(rows.map((r) => r.imagem)).catch(() => {})
+      return rows.map((r) => ({ ...r, imagem_url: r.imagem ? urls.get(r.imagem) : null }))
+    },
+    salvarReferencia: async (cid, d) => {
+      const { id, criado_em, imagem_url, ...dados } = d
+      if (id) return ok(await sb.from('referencias').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('referencias').insert({ ...dados, cliente_id: cid }).select().single())
+    },
+    excluirReferencia: async (id) => ok(await sb.from('referencias').delete().eq('id', id)),
+    enviarPrint: async (cid, file) => {
+      const img = await reduzir(file, 1400)
+      const caminho = `${cid}/Referências/${Date.now()}.${img.type === 'image/png' ? 'png' : 'jpg'}`
+      ok(await sb.storage.from('arquivos').upload(caminho, img, { contentType: img.type }))
+      return caminho
     },
     urlArquivo: async (caminho) => { await assinar([caminho]); return urls.get(caminho) },
     urlArquivoJa: (caminho) => urls.get(caminho),
