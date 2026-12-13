@@ -57,7 +57,7 @@ function realApi() {
     criarCliente: async (d) => ok(await sb.from('clientes').insert(d).select().single()),
     editarCliente: async (id, d) => ok(await sb.from('clientes').update(d).eq('id', id).select().single()),
 
-    todosPosts: async () => ok(await sb.from('posts').select('*').order('data')),
+    todosPosts: async () => ok(await sb.from('posts').select('*').neq('etapa', 'ideia').order('data')),
     posts: async (cid) => {
       const rows = ok(await sb.from('posts').select('*').eq('cliente_id', cid).order('data'))
       await assinar(rows.filter((p) => !['texto', 'design'].includes(p.etapa)).map((p) => p.arte_url)).catch(() => {})
@@ -74,6 +74,20 @@ function realApi() {
       const { data } = await sb.functions.invoke('trello-card', { body: { post_id: postId, portal_url: window.location.origin } })
       return data
     },
+
+    excluirPost: async (id) => ok(await sb.from('posts').delete().eq('id', id)),
+
+    // perfis de rede social e linha editorial
+    contas: async (cid) => ok(await sb.from('contas_sociais').select('*').eq('cliente_id', cid).order('ordem').order('criado_em')),
+    salvarConta: async (cid, d) => {
+      const { id, criado_em, ...dados } = d
+      if (id) return ok(await sb.from('contas_sociais').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('contas_sociais').insert({ ...dados, cliente_id: cid }).select().single())
+    },
+    excluirConta: async (id) => ok(await sb.from('contas_sociais').delete().eq('id', id)),
+    stories: async (cid, de, ate) => ok(await sb.from('stories_dia').select('*').eq('cliente_id', cid).gte('dia', de).lte('dia', ate)),
+    salvarStories: async (cid, conta_id, dia, qtd) => ok(await sb.from('stories_dia').upsert({ cliente_id: cid, conta_id, dia, qtd })),
+    pessoasEquipe: async () => ok(await sb.from('perfis').select('id, nome, foto_url, funcao').in('papel', ['admin', 'equipe']).order('nome')),
 
     todasBases: async () => ok(await sb.from('base_blocos').select('cliente_id, bloco, campos')),
     base: async (cid) => {
