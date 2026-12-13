@@ -10,9 +10,11 @@ const clientes = [
   { id: 'bella', nome: 'Bella Derme', nicho: 'Estética', cor: 'purple', contato: 'Juliana', meta_label: '3.200 seguidores', meta_alvo: 3200, meta_atual: 2870 },
   { id: 'ribeiro', nome: 'Ribeiro Odonto', nicho: 'Odontologia', cor: 'blue', contato: 'Dr. Marcos', meta_label: '5.000 seguidores', meta_alvo: 5000, meta_atual: 4310 },
   { id: 'grao', nome: 'Café Grão Nobre', nicho: 'Cafeteria', cor: 'orange', contato: 'Paula', meta_label: '8.000 seguidores', meta_alvo: 8000, meta_atual: 7640 },
+  { id: 'cflow', nome: 'CFLOW', nicho: 'Nossa marca', cor: 'blue', interno: true, contato: '', meta_label: '' },
 ]
 
 const temas = {
+  cflow: [['Como funciona a nossa imersão', 'Antes de postar, a gente escuta.\nArrasta para ver as 4 etapas.'], ['Bastidor: um dia na CFLOW', 'Planejamento, roteiro e aprovação no celular do cliente.'], ['Marketing boutique: o que muda', 'Poucos clientes, atenção de verdade.']],
   bella: [['3 sinais de que sua pele pede ajuda', 'Sua pele fala com você todo dia.\nArrasta para o lado e veja os 3 sinais mais comuns.\n\nQual deles você já percebeu?'], ['Bastidor: um dia na clínica', 'Do café às 7h à última cliente às 19h.'], ['Mito ou verdade: protetor em dia nublado', 'Sim, precisa! Os raios UVA atravessam as nuvens.'], ['Antes e depois: limpeza de pele', 'Resultado de uma sessão. Agende pelo link da bio.']],
   ribeiro: [['Clareamento: quanto tempo dura?', 'Depende de 3 hábitos. Arrasta para ver.'], ['Nossa equipe', 'Conheça quem cuida do seu sorriso.'], ['Fio dental antes ou depois?', 'A resposta pode te surpreender.']],
   grao: [['Do grão à xícara', 'A jornada do nosso café especial.'], ['Barista ensina: latte art', 'Três movimentos para o coração perfeito.'], ['Encomendas da semana', 'Peça até sexta.']],
