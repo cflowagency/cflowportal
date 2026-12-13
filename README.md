@@ -57,7 +57,13 @@ npm run dev
 
 As regras ficam no próprio banco (Row Level Security), então ninguém vê o que não pode, mesmo fora do site.
 
+## Atualizações do banco
+Quando um PR trouxer um arquivo novo em `supabase/migracoes/`, rode esse arquivo uma vez no **SQL Editor** do Supabase antes (ou logo depois) do merge.
+- `002_fotos_e_config.sql`: fotos de perfil e logos
+- `003_social_media.sql`: perfis do Instagram, linha editorial, ideias, produção, frequência de stories e resultados dos posts
+
 ## Fluxo de um post
+Ideia (só a equipe vê, pode ficar sem data) → 
 Texto em aprovação → (cliente aprova) → No design + card no Trello → Arte em aprovação → (cliente aprova) → Pronto para agendar → Agendado → Publicado.
 Se o cliente pede ajuste, o post volta para a equipe com o comentário, e tudo fica no histórico da aba Pendências.
 Novo post só pode ser criado quando a **base da marca** do cliente estiver completa.

@@ -5,6 +5,7 @@ export const ETAPAS = {
 export const ORDEM = ['texto', 'design', 'arte', 'aprovado', 'agendado', 'publicado']
 
 export function etapaNome(p) {
+  if (p.etapa === 'ideia') return 'Ideia'
   if (p.ajuste) return 'Ajuste pedido'
   if (p.tipo === 'Reels') {
     if (p.etapa === 'texto') return 'Roteiro em aprovação'
@@ -23,9 +24,24 @@ export const iniciais = (n = '') => n.split(' ').filter(Boolean).map((w) => w[0]
 export const TABS = [
   ['inicio', 'Início', 'home'], ['base', 'Base da marca', 'book'], ['estrategia', 'Estratégia', 'compass'],
   ['linha', 'Linha editorial', 'list'], ['datas', 'Datas do nicho', 'flag'], ['fotos', 'Fotos e materiais', 'image'],
-  ['calendario', 'Calendário', 'cal'], ['stories', 'Stories', 'video'], ['pendencias', 'Pendências', 'check'],
-  ['analises', 'Análises e metas', 'chart'], ['identidade', 'Identidade visual', 'palette'],
+  ['calendario', 'Calendário', 'cal'], ['producao', 'Produção', 'folder', 'equipe'], ['feed', 'Prévia do feed', 'image'],
+  ['frequencia', 'Frequência', 'clock'], ['stories', 'Stories', 'video'], ['pendencias', 'Pendências', 'check'],
+  ['analises', 'Indicadores e metas', 'chart'], ['identidade', 'Identidade visual', 'palette'],
 ]
+// abas que o cliente vê (a 4ª posição 'equipe' marca as só da CFLOW)
+export const tabsDe = (souCliente) => TABS.filter((t) => !(souCliente && t[3] === 'equipe'))
+
+export const FORMATOS = ['Carrossel', 'Estático', 'Reels', 'Stories', 'Vídeo longo', 'Live', 'Collab']
+export const ehVideo = (tipo) => ['Reels', 'Vídeo longo', 'Live', 'Stories'].includes(tipo)
+
+// datas locais em AAAA-MM-DD
+export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const segundaDe = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x }
+export const somarDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x }
+export const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+export const engajamento = (m = {}) => ['curtidas', 'comentarios', 'salvos', 'compartilhamentos'].reduce((t, k) => t + (Number(m[k]) || 0), 0)
+// conta um post como da grade (stories ficam fora, como no Instagram)
+export const naGrade = (p) => p.tipo !== 'Stories'
 
 export const BASE_SECOES = [
   ['negocio', 'Sobre o negócio', 'home', ['História', 'O que vende', 'Carro-chefe', 'Ticket médio', 'Onde atende', 'Sazonalidade']],
@@ -50,7 +66,7 @@ export const baseInfo = (base) => {
 // abas que são páginas de texto editáveis pela equipe
 export const PAGINAS_MODELO = {
   estrategia: ['Objetivo do trimestre', 'Pilares', 'Plano de ação'],
-  linha: ['Pilares e pesos', 'Frequência', 'O que não postar'],
+  linha: ['O que não postar', 'Observações'],
   datas: ['Próximos 3 meses', 'Resto do ano'],
   stories: ['Roteiro 1', 'Como gravar', 'Referências'],
   analises: ['Mês atual: resultado e meta', 'Destaques', 'Próximos passos'],

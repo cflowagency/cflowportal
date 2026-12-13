@@ -24,6 +24,29 @@ clientes.forEach((c) => plano.forEach(([d, tipo, etapa], i) => {
   posts.push({ id: id(), cliente_id: c.id, data: dia(d), tipo, etapa, titulo, legenda, ajuste: '', arte_url: null, trello_card_url: null })
 }))
 
+// perfis de rede social (Bella com dois perfis, como exemplo)
+const contas = [
+  { id: 'cb1', cliente_id: 'bella', nome: 'Bella Derme', arroba: '@belladerme', ordem: 0,
+    posicionamento: 'Para mulheres que querem cuidar da pele sem exagero: estética com ciência e carinho.',
+    publico: 'Mulheres de 30 a 45 que trabalham fora', tom: 'Acolhedora, especialista e leve',
+    meta_posts_semana: 4, meta_stories_dia: 5, seguidores: {},
+    pilares: [{ nome: 'Educação', meta: 35, descricao: 'Mitos, cuidados, como funciona cada procedimento' }, { nome: 'Prova', meta: 25, descricao: 'Antes e depois, depoimentos' }, { nome: 'Bastidores', meta: 20, descricao: 'Rotina da clínica e da equipe' }, { nome: 'Oferta', meta: 20, descricao: 'Pacotes, agenda aberta' }],
+    quadros: [{ nome: 'Mito ou verdade', formato: 'Carrossel', frequencia: 'semanal (ter)' }, { nome: 'Um dia na clínica', formato: 'Reels + stories', frequencia: 'quinzenal' }] },
+  { id: 'cb2', cliente_id: 'bella', nome: 'Dra. Fernanda', arroba: '@drafernanda', ordem: 1,
+    posicionamento: 'A especialista por trás da Bella Derme.', publico: 'Pacientes e outras profissionais', tom: 'Próxima e técnica',
+    meta_posts_semana: 3, meta_stories_dia: 3, seguidores: {},
+    pilares: [{ nome: 'Autoridade', meta: 50, descricao: 'Cursos, técnica' }, { nome: 'Pessoal', meta: 50, descricao: 'Rotina e valores' }], quadros: [] },
+]
+const stories = []
+posts.forEach((p, i) => {
+  if (p.cliente_id !== 'bella') return
+  const ct = contas[i % 3 === 2 ? 1 : 0]
+  Object.assign(p, { conta_id: ct.id, pilar: ct.pilares[i % ct.pilares.length].nome, hora: '18:00' })
+  if (p.etapa === 'publicado') p.metricas = { alcance: 3200, curtidas: 210, comentarios: 18, salvos: 44, compartilhamentos: 12 }
+})
+posts.push({ id: id(), cliente_id: 'bella', conta_id: 'cb1', data: null, tipo: 'Reels', etapa: 'ideia', titulo: 'Rotina de skincare da manhã em 30s', legenda: '', ajuste: '', pilar: 'Educação', quadro: '', referencia: '' })
+posts.push({ id: id(), cliente_id: 'bella', conta_id: 'cb1', data: null, tipo: 'Carrossel', etapa: 'ideia', titulo: '5 perguntas que todo mundo faz na primeira avaliação', legenda: '', ajuste: '', pilar: 'Educação', quadro: 'Mito ou verdade' })
+
 const BELLA = {
   negocio: [['História', 'Clínica aberta em 2019 pela Dra. Fernanda.'], ['O que vende', 'Procedimentos estéticos faciais e corporais.'], ['Carro-chefe', 'Limpeza de pele profunda.'], ['Ticket médio', 'R$ 350 por sessão'], ['Onde atende', 'Centro, seg a sáb, 8h às 19h'], ['Sazonalidade', 'Mais procura em mar–mai e out–dez']],
   servicos: [['Principais', 'Limpeza de pele, peeling, microagulhamento'], ['Pacotes', 'Pele renovada (4 sessões)'], ['Não fazemos', 'Procedimentos invasivos']],
@@ -73,8 +96,22 @@ export function demoApi() {
     criarCliente: (d) => { const c = { id: id(), ...d }; clientes.push(c); bases[c.id] = {}; return espera(c) },
     editarCliente: (cid, d) => espera(Object.assign(clientes.find((c) => c.id === cid), d)),
 
-    todosPosts: () => espera(posts),
-    posts: (cid) => espera(posts.filter((p) => p.cliente_id === cid).sort((a, b) => a.data.localeCompare(b.data))),
+    todosPosts: () => espera(posts.filter((p) => p.etapa !== 'ideia')),
+    posts: (cid) => espera(posts.filter((p) => p.cliente_id === cid && (perfil.papel !== 'cliente' || p.etapa !== 'ideia')).sort((a, b) => (a.data || '9').localeCompare(b.data || '9'))),
+    excluirPost: (pid) => { posts.splice(posts.findIndex((p) => p.id === pid), 1); return espera(true) },
+    contas: (cid) => espera(contas.filter((c) => c.cliente_id === cid)),
+    salvarConta: (cid, d) => {
+      if (d.id) return espera(Object.assign(contas.find((c) => c.id === d.id), d))
+      const c = { ...d, id: id(), cliente_id: cid }; contas.push(c); return espera(c)
+    },
+    excluirConta: (cid) => { contas.splice(contas.findIndex((c) => c.id === cid), 1); return espera(true) },
+    stories: (cid, de, ate) => espera(stories.filter((s) => s.cliente_id === cid && s.dia >= de && s.dia <= ate)),
+    salvarStories: (cid, conta_id, dia, qtd) => {
+      const s = stories.find((x) => x.conta_id === conta_id && x.dia === dia)
+      if (s) s.qtd = qtd; else stories.push({ cliente_id: cid, conta_id, dia, qtd })
+      return espera(true)
+    },
+    pessoasEquipe: () => espera(equipe.map(({ id, nome, funcao }) => ({ id, nome, funcao }))),
     criarPost: (cid, d) => { const p = { id: id(), cliente_id: cid, etapa: 'texto', ajuste: '', ...d }; posts.push(p); return espera(p) },
     editarPost: (pid, d) => espera(Object.assign(posts.find((p) => p.id === pid), d)),
     aprovar: (pid) => {
