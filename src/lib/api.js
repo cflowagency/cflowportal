@@ -11,6 +11,9 @@ export function erroDoLink() {
   return h.get('error_description') || h.get('error') || ''
 }
 
+// login mestre: só ele vê o painel de métricas de toda a operação
+export const EMAIL_MESTRE = (import.meta.env.VITE_MESTRE_EMAIL || 'cflowagency@gmail.com').toLowerCase()
+
 const URL = import.meta.env.VITE_SUPABASE_URL
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
 
@@ -33,9 +36,10 @@ function realApi() {
   }
 
   const perfilAtual = async () => {
-    const id = await uid()
-    if (!id) return null
-    return ok(await sb.from('perfis').select('*').eq('id', id).single())
+    const u = (await sb.auth.getSession()).data.session?.user
+    if (!u) return null
+    const p = ok(await sb.from('perfis').select('*').eq('id', u.id).single())
+    return { ...p, mestre: p.papel === 'admin' && (u.email || '').toLowerCase() === EMAIL_MESTRE }
   }
 
   const api = {
@@ -151,6 +155,31 @@ function realApi() {
     },
     resultados: async (cid) => ok(await sb.from('resultados_semana').select('*').eq('cliente_id', cid).order('semana', { ascending: false })),
     salvarResultado: async (cid, semana, d) => ok(await sb.from('resultados_semana').upsert({ ...d, cliente_id: cid, semana })),
+
+    // painel mestre: dados de todos os clientes de uma vez
+    todasContas: async () => ok(await sb.from('contas_sociais').select('id, cliente_id, nome, meta_posts_semana, meta_stories_dia')),
+    todosStories: async (de, ate) => ok(await sb.from('stories_dia').select('cliente_id, conta_id, dia, qtd').gte('dia', de).lte('dia', ate)),
+    todosCriativos: async () => ok(await sb.from('criativos').select('id, cliente_id, nome, etapa, ajuste, prazo')),
+    trafegoGeral: async (de, ate) => {
+      const out = []
+      for (let i = 0; ; i += 1000) {
+        const rows = ok(await sb.from('anuncios_dia').select('cliente_id, data, investido, cliques, leads, conversas').gte('data', de).lte('data', ate).order('data').range(i, i + 999))
+        out.push(...rows); if (rows.length < 1000) break
+      }
+      return out
+    },
+
+    // financeiro (só login mestre; o banco bloqueia para os outros)
+    contratos: async () => ok(await sb.from('contratos').select('*')),
+    salvarContrato: async (cid, d) => ok(await sb.from('contratos').upsert({ ...d, cliente_id: cid, atualizado_em: new Date().toISOString() })),
+    lancamentos: async () => ok(await sb.from('financeiro').select('*').order('vencimento')),
+    salvarLancamento: async (d) => {
+      const { id, criado_em, ...dados } = d
+      if (id) return ok(await sb.from('financeiro').update(dados).eq('id', id).select().single())
+      return ok(await sb.from('financeiro').insert(dados).select().single())
+    },
+    criarLancamentos: async (lista) => ok(await sb.from('financeiro').insert(lista)),
+    excluirLancamento: async (id) => ok(await sb.from('financeiro').delete().eq('id', id)),
 
     // textos com IA
     copies: async (cid) => ok(await sb.from('copies').select('*').eq('cliente_id', cid).order('criado_em', { ascending: false })),

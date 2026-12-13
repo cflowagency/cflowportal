@@ -105,6 +105,21 @@ clientes.forEach((c) => [
   ['Enviar fotos da equipe', 'Cliente', dia(3)], ['Gravar stories do bastidor', 'Cliente', dia(6)], ['Atualizar destaques do Instagram', 'CFLOW', dia(4)], ['Relatório do mês passado', 'CFLOW', dia(3)],
 ].forEach(([texto, com_quem, prazo]) => pendencias.push({ id: id(), cliente_id: c.id, texto, com_quem, prazo, feito: false })))
 
+// financeiro de exemplo
+const mesAtual = dia(0).slice(0, 7)
+const contratosDemo = [
+  { cliente_id: 'bella', valor_mensal: 3500, dia_vencimento: 10, ativo: true, servicos: 'Social media + tráfego', inicio: null, observacoes: '' },
+  { cliente_id: 'ribeiro', valor_mensal: 2800, dia_vencimento: 5, ativo: true, servicos: 'Social media', inicio: null, observacoes: '' },
+  { cliente_id: 'grao', valor_mensal: 2200, dia_vencimento: 15, ativo: true, servicos: 'Social media', inicio: null, observacoes: '' },
+]
+const lancDemo = [
+  { id: 'f1', tipo: 'receita', cliente_id: 'bella', descricao: 'Mensalidade', categoria: 'Mensalidade', valor: 3500, competencia: mesAtual, vencimento: mesAtual + '-10', pago: true, pago_em: mesAtual + '-09' },
+  { id: 'f2', tipo: 'receita', cliente_id: 'ribeiro', descricao: 'Mensalidade', categoria: 'Mensalidade', valor: 2800, competencia: mesAtual, vencimento: mesAtual + '-05', pago: false, pago_em: null },
+  { id: 'f3', tipo: 'receita', cliente_id: 'grao', descricao: 'Mensalidade', categoria: 'Mensalidade', valor: 2200, competencia: mesAtual, vencimento: mesAtual + '-15', pago: false, pago_em: null },
+  { id: 'f4', tipo: 'despesa', cliente_id: null, descricao: 'Designer freelancer', categoria: 'Equipe', valor: 1800, competencia: mesAtual, vencimento: mesAtual + '-05', pago: true, pago_em: mesAtual + '-05' },
+  { id: 'f5', tipo: 'despesa', cliente_id: null, descricao: 'Ferramentas (Canva, mLabs, Google)', categoria: 'Ferramentas', valor: 320, competencia: mesAtual, vencimento: mesAtual + '-20', pago: false, pago_em: null },
+]
+
 const paginas = {}
 const eventos = []
 const arquivos = []
@@ -113,7 +128,7 @@ const equipe = [
   { id: 'u-ana', nome: 'Ana Souza', funcao: 'Designer', papel: 'equipe', clientes: ['bella', 'grao'] },
 ]
 const PERFIS = {
-  admin: { id: 'u-carol', nome: 'Carol', funcao: 'Founder · Estrategista', papel: 'admin', cliente_id: null },
+  admin: { id: 'u-carol', nome: 'Carol', funcao: 'Founder · Estrategista', papel: 'admin', cliente_id: null, mestre: true },
   cliente: { id: 'u-juliana', nome: 'Juliana', funcao: '', papel: 'cliente', cliente_id: 'bella' },
 }
 let perfil = PERFIS.admin
@@ -189,6 +204,16 @@ export function demoApi() {
     excluirCriativo: (xid) => { criativos.splice(criativos.findIndex((x) => x.id === xid), 1); return espera(true) },
     aprovarCriativo: (xid) => espera(Object.assign(criativos.find((x) => x.id === xid), { etapa: 'final' })),
     ajusteCriativo: (xid, texto) => espera(Object.assign(criativos.find((x) => x.id === xid), { ajuste: texto })),
+    todasContas: () => espera(contas),
+    contratos: () => espera(contratosDemo),
+    salvarContrato: (cid, d) => { const c = contratosDemo.find((x) => x.cliente_id === cid); if (c) Object.assign(c, d); else contratosDemo.push({ ...d, cliente_id: cid }); return espera(true) },
+    lancamentos: () => espera([...lancDemo].sort((a, b) => a.vencimento.localeCompare(b.vencimento))),
+    salvarLancamento: (d) => { if (d.id) return espera(Object.assign(lancDemo.find((x) => x.id === d.id), d)); const x = { ...d, id: id() }; lancDemo.push(x); return espera(x) },
+    criarLancamentos: (lista) => { lista.forEach((d) => lancDemo.push({ ...d, id: id() })); return espera(true) },
+    excluirLancamento: (fid) => { lancDemo.splice(lancDemo.findIndex((x) => x.id === fid), 1); return espera(true) },
+    todosStories: (de, ate) => espera(stories.filter((s) => s.dia >= de && s.dia <= ate)),
+    todosCriativos: () => espera(criativos),
+    trafegoGeral: (de, ate) => espera(trafegoDemo.filter((r) => r.data >= de && r.data <= ate)),
     trafego: (cid, de, ate) => espera(trafegoDemo.filter((r) => r.cliente_id === cid && r.data >= de && r.data <= ate)),
     anuncios: (cid) => espera(anunciosDemo.filter((a) => a.cliente_id === cid)),
     sincronizarMeta: (cid) => { const c = clientes.find((x) => x.id === cid); if (!c.meta_conta_id) return Promise.reject(new Error('Cadastre o número da conta de anúncios do cliente primeiro.')); c.meta_sync_em = new Date().toISOString(); return espera({ ok: true, demo: true }) },
