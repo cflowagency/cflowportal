@@ -6,7 +6,7 @@ export function SenhaInput(props) {
   const [ver, setVer] = useState(false)
   return (
     <div className="senha-wrap">
-      <input {...props} type={ver ? 'text' : 'password'} />
+      <input autoCapitalize="none" autoCorrect="off" spellCheck={false} {...props} type={ver ? 'text' : 'password'} />
       <button type="button" className="senha-olho" onClick={() => setVer(!ver)}
         aria-label={ver ? 'Ocultar senha' : 'Mostrar senha'} title={ver ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={ver}>
         <Icon name={ver ? 'eyeOff' : 'eye'} />
