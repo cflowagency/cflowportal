@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon.jsx'
 import { useCarregar, Carregando, useToast } from '../lib/ui.jsx'
 import { fmtData } from '../lib/constants.js'
 
-const EVENTO = { aprovou_texto: 'Aprovou o texto', aprovou_arte: 'Aprovou a arte', pediu_ajuste: 'Pediu ajuste', reenviou: 'Equipe reenviou', arte_enviada: 'Arte enviada', agendou: 'Agendado', publicou: 'Publicado' }
+const EVENTO = { aprovou_texto: 'Aprovou o texto', aprovou_arte: 'Aprovou a arte', pediu_ajuste: 'Pediu ajuste', reenviou: 'Equipe reenviou', arte_enviada: 'Arte enviada', arte_antecipada: 'Arte subida antes do texto', agendou: 'Agendado', publicou: 'Publicado' }
 
 export default function Pendencias({ c, souCliente }) {
   const { data, erro, carregando, recarregar } = useCarregar(async () => {

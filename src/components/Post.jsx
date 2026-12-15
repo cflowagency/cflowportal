@@ -18,8 +18,8 @@ export function useArte(caminho) {
 
 export function PostCard({ c, p, onOpen }) {
   const { contas } = useSocial()
-  const semArte = p.etapa === 'texto' || p.etapa === 'design'
-  const arte = useArte(semArte ? null : p.arte_url)
+  const semArte = !p.arte_url && (p.etapa === 'texto' || p.etapa === 'design')
+  const arte = useArte(p.arte_url || null)
   return (
     <button className="card post-card" onClick={() => onOpen(p)}>
       <div className={`art ${semArte ? 'textonly' : ''}`} style={grad(c.cor)}>
@@ -33,15 +33,16 @@ export function PostCard({ c, p, onOpen }) {
 }
 
 export function PostModal({ c, post, souCliente, onClose, onMudou }) {
-  const { contas } = useSocial()
+  const { contas, admin } = useSocial()
   const [p, setP] = useState(post)
   const [ajuste, setAjuste] = useState(null) // texto do pedido, null = fechado
   const [editando, setEditando] = useState(false)
   const [form, setForm] = useState(post)
   const [ocupado, setOcupado] = useState(false)
   const toast = useToast()
-  const semArte = p.etapa === 'texto' || p.etapa === 'design'
-  const arte = useArte(semArte ? null : p.arte_url)
+  const semArte = !p.arte_url && (p.etapa === 'texto' || p.etapa === 'design')
+  const arte = useArte(p.arte_url || null)
+  const antecipada = !!p.arte_url && (p.etapa === 'ideia' || p.etapa === 'texto')
   const idx = ORDEM.indexOf(p.etapa)
   const reels = ehVideo(p.tipo)
   const oQue = p.etapa === 'texto' ? (reels ? 'o roteiro' : 'o texto') : reels ? 'o vídeo' : 'a arte'
@@ -54,6 +55,10 @@ export function PostModal({ c, post, souCliente, onClose, onMudou }) {
   const aprovar = () => rodar(async () => {
     const era = p.etapa
     const r = await api.aprovar(p.id)
+    if (era === 'texto' && r?.etapa === 'arte') {
+      toast(`Texto aprovado. ${reels ? 'O vídeo' : 'A arte'} já está pronta: agora é só aprovar.`)
+      onClose(); return r
+    }
     if (era === 'texto') {
       const t = await api.trello(p.id).catch(() => null)
       toast(t?.ok ? 'Texto aprovado. Card criado no Trello para o design.' : 'Texto aprovado. Foi para o design.')
@@ -71,6 +76,13 @@ export function PostModal({ c, post, souCliente, onClose, onMudou }) {
     if (file) { const a = await api.enviarArquivo(c.id, 'Artes', file); dados.arte_url = a.caminho }
     const r = await api.editarPost(p.id, dados); await api.registrar(p, 'arte_enviada'); return r
   }, 'Enviado para o cliente aprovar')
+  // admin pode subir a arte antes do cliente aprovar o texto; a etapa não muda.
+  // quando o cliente aprovar o texto, o post pula o design e vai direto para aprovar a arte
+  const subirAntes = (file) => rodar(async () => {
+    const a = await api.enviarArquivo(c.id, 'Artes', file)
+    const r = await api.editarPost(p.id, { arte_url: a.caminho }); await api.registrar(p, 'arte_antecipada'); return r
+  }, `${reels ? 'Vídeo' : 'Arte'} guardada. Quando o texto for aprovado, ela vai direto para o cliente aprovar.`)
+  const tirarAntes = () => mudar({ arte_url: null }, null, `${reels ? 'Vídeo' : 'Arte'} removida`)
   const salvarEdicao = (e) => { e.preventDefault(); mudar(limpar(form), null, 'Post atualizado'); setEditando(false) }
   const enviarIdeia = () => {
     if (!p.data) { toast('Coloque a data do post antes de enviar'); setForm(p); setEditando(true); return }
@@ -80,6 +92,12 @@ export function PostModal({ c, post, souCliente, onClose, onMudou }) {
     if (!window.confirm('Excluir este conteúdo? Não dá para desfazer.')) return
     rodar(async () => { await api.excluirPost(p.id); onClose() }, 'Conteúdo excluído')
   }
+
+  const botaoAntes = admin && !souCliente && (p.etapa === 'ideia' || p.etapa === 'texto') && <div className="actions">
+    <label className="btn" style={{ cursor: 'pointer' }}><Icon name="upload" />{p.arte_url ? `Trocar ${reels ? 'vídeo' : 'arte'}` : `Subir ${reels ? 'vídeo' : 'arte'} antes da aprovação do texto`}
+      <input type="file" accept="image/*,video/*" hidden disabled={ocupado} onChange={(e) => e.target.files[0] && subirAntes(e.target.files[0])} /></label>
+    {p.arte_url && <button className="btn ghost sm" disabled={ocupado} onClick={tirarAntes}>Remover</button>}
+  </div>
 
   let acoes = null
   if (p.etapa === 'ideia') {
@@ -102,7 +120,8 @@ export function PostModal({ c, post, souCliente, onClose, onMudou }) {
   } else if (p.etapa === 'design') {
     acoes = souCliente ? <p className="note">Seu texto foi aprovado e o design está criando a arte.</p> : <>
       {p.trello_card_url && <div className="thread"><div style={{ background: 'hsl(213 89% 81% / .08)', borderColor: 'hsl(213 89% 81% / .3)' }}><b>Trello · Design a fazer</b><br /><a href={p.trello_card_url} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)' }}>Abrir card no Trello</a></div></div>}
-      <label className="btn pri" style={{ cursor: 'pointer' }}><Icon name="upload" />Enviar {reels ? 'vídeo' : 'arte'} para aprovação
+      {p.arte_url && <button className="btn pri" disabled={ocupado} onClick={() => enviarArte(null)}><Icon name="check" />Enviar {reels ? 'o vídeo' : 'a arte'} que já subi</button>}
+      <label className={`btn ${p.arte_url ? '' : 'pri'}`} style={{ cursor: 'pointer' }}><Icon name="upload" />{p.arte_url ? `Trocar e enviar ${reels ? 'outro vídeo' : 'outra arte'}` : `Enviar ${reels ? 'vídeo' : 'arte'} para aprovação`}
         <input type="file" accept="image/*,video/*" hidden onChange={(e) => e.target.files[0] && enviarArte(e.target.files[0])} /></label>
     </>
   } else if (p.etapa === 'aprovado') {
@@ -119,6 +138,7 @@ export function PostModal({ c, post, souCliente, onClose, onMudou }) {
         {arte && <img src={arte} alt="" />}
         <small>{p.tipo} · {nomeConta(contas, p.conta_id) || c.nome}</small><strong>{p.titulo}</strong>
         {semArte && <small>{p.etapa === 'ideia' ? 'Ideia: ainda não foi para o cliente' : 'A arte entra depois que o texto for aprovado'}</small>}
+        {antecipada && <small style={{ opacity: 0.85 }}>{souCliente ? 'Prévia da arte: primeiro aprove o texto' : 'Arte subida antes da aprovação do texto'}</small>}
       </div>
       <div className="side-r">
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
@@ -145,6 +165,7 @@ export function PostModal({ c, post, souCliente, onClose, onMudou }) {
           {p.hashtags && <p className="note" style={{ marginTop: 8 }}>{p.hashtags}</p>}
         </div>}
         {!editando && acoes}
+        {!editando && botaoAntes}
       </div>
     </Modal>
   )

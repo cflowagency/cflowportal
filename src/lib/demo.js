@@ -187,7 +187,7 @@ export function demoApi() {
     trocarPapel: (p) => { perfil = PERFIS[p]; ouvinte?.() },
     sessao: () => espera(perfil),
     onAuth: (cb) => { ouvinte = cb; return { unsubscribe() {} } },
-    entrar: () => espera(true), sair: () => espera(true), esqueciSenha: () => espera(true), novaSenha: () => espera(true), temSessao: () => espera(true),
+    entrar: () => espera(true), limparSessao: () => espera(true), sair: () => espera(true), esqueciSenha: () => espera(true), novaSenha: () => espera(true), temSessao: () => espera(true),
 
     clientes: () => espera(perfil.papel === 'cliente' ? clientes.filter((c) => c.id === perfil.cliente_id) : clientes),
     cliente: (cid) => espera(clientes.find((c) => c.id === cid)),
@@ -215,7 +215,7 @@ export function demoApi() {
     editarPost: (pid, d) => espera(Object.assign(posts.find((p) => p.id === pid), d)),
     aprovar: (pid) => {
       const p = posts.find((x) => x.id === pid)
-      if (p.etapa === 'texto') { p.etapa = 'design'; eventos.unshift({ id: id(), post_id: pid, cliente_id: p.cliente_id, tipo: 'aprovou_texto', texto: '', criado_em: new Date().toISOString(), posts: { titulo: p.titulo } }) }
+      if (p.etapa === 'texto') { p.etapa = p.arte_url ? 'arte' : 'design'; eventos.unshift({ id: id(), post_id: pid, cliente_id: p.cliente_id, tipo: 'aprovou_texto', texto: '', criado_em: new Date().toISOString(), posts: { titulo: p.titulo } }) }
       else if (p.etapa === 'arte') { p.etapa = 'aprovado'; eventos.unshift({ id: id(), post_id: pid, cliente_id: p.cliente_id, tipo: 'aprovou_arte', texto: '', criado_em: new Date().toISOString(), posts: { titulo: p.titulo } }) }
       return espera(p)
     },

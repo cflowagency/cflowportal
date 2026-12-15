@@ -50,7 +50,13 @@ function realApi() {
     onAuth: (cb) => sb.auth.onAuthStateChange((ev) => {
       if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT' || ev === 'USER_UPDATED') setTimeout(cb, 0)
     }).data.subscription,
-    entrar: async (email, senha) => ok(await sb.auth.signInWithPassword({ email, password: senha })),
+    entrar: async (email, senha) => {
+      // limpa sessão velha/quebrada guardada no navegador antes de entrar de novo
+      await sb.auth.signOut({ scope: 'local' }).catch(() => {})
+      return ok(await sb.auth.signInWithPassword({ email, password: senha }))
+    },
+    // sai só neste navegador (usado quando a sessão guardada está quebrada)
+    limparSessao: () => sb.auth.signOut({ scope: 'local' }).catch(() => {}),
     esqueciSenha: async (email) => ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/nova-senha' })),
     novaSenha: async (senha) => ok(await sb.auth.updateUser({ password: senha })),
     temSessao: async () => !!(await sb.auth.getSession()).data.session,

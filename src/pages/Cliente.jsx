@@ -78,7 +78,7 @@ export default function Cliente({ perfil }) {
       </div>
       <div className={souCliente ? 'mob-only' : ''}>{tabs}</div>
       {semMigracao && !souCliente && ['linha', 'producao', 'feed', 'frequencia', 'analises'].includes(aba) && <div className="thread"><div><b>Falta atualizar o banco de dados.</b> Rode o arquivo supabase/migracoes/003_social_media.sql no SQL Editor do Supabase para esta parte funcionar.</div></div>}
-      <SocialCtx.Provider value={{ contas, pessoas }}>{conteudo}</SocialCtx.Provider>
+      <SocialCtx.Provider value={{ contas, pessoas, admin: perfil.papel === 'admin' }}>{conteudo}</SocialCtx.Provider>
       {convite && <ConviteCliente c={c} onClose={() => setConvite(false)} />}
       {config && <ConfigCliente c={c} admin={perfil.papel === 'admin'} onClose={() => setConfig(false)} onSalvo={() => { setConfig(false); recarregar() }} />}
     </>
