@@ -3,21 +3,35 @@ import { api, erroDoLink } from '../lib/api.js'
 import { useToast } from '../lib/ui.jsx'
 import { SenhaInput } from '../components/SenhaInput.jsx'
 
-export default function Login() {
+// traduz o erro do Supabase para algo que dê para agir
+export function motivoErro(msg = '') {
+  const m = msg.toLowerCase()
+  if (m.includes('invalid login credentials')) return 'E-mail ou senha não conferem. Confira se não tem espaço ou letra maiúscula sobrando, ou use "Esqueci minha senha".'
+  if (m.includes('email not confirmed')) return 'Este e-mail ainda não foi confirmado. Peça um link de acesso novo para a CFLOW.'
+  if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes')) return 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.'
+  if (m.includes('failed to fetch') || m.includes('network') || m.includes('load failed')) return 'Sem conexão com o servidor. Confira a internet e tente de novo.'
+  if (m.includes('banned')) return 'Este acesso foi bloqueado. Fale com a CFLOW.'
+  if (m.includes('multiple (or no) rows') || m.includes('0 rows') || m.includes('no rows')) return 'Seu login existe, mas o seu perfil no portal não foi encontrado. Fale com a CFLOW.'
+  if (m.includes('jwt') || m.includes('refresh token') || m.includes('session')) return 'Sua sessão tinha expirado. Entre de novo.'
+  return 'Não deu para entrar: ' + msg
+}
+
+export default function Login({ erroSessao = '' }) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(erroSessao ? motivoErro(erroSessao) : '')
   const [enviando, setEnviando] = useState(false)
   const toast = useToast()
+  useEffect(() => { if (erroSessao) { setErro(motivoErro(erroSessao)); setEnviando(false) } }, [erroSessao])
 
   const entrar = async (e) => {
     e.preventDefault(); setErro(''); setEnviando(true)
-    try { await api.entrar(email.trim(), senha) } catch { setErro('E-mail ou senha não conferem.') }
+    try { await api.entrar(email.trim().toLowerCase(), senha) } catch (er) { setErro(motivoErro(er?.message)) }
     setEnviando(false)
   }
   const esqueci = async () => {
     if (!email.trim()) { setErro('Digite seu e-mail primeiro.'); return }
-    try { await api.esqueciSenha(email.trim()); toast('Enviamos um link para criar uma nova senha') } catch (e) { setErro(e.message) }
+    try { await api.esqueciSenha(email.trim().toLowerCase()); toast('Enviamos um link para criar uma nova senha') } catch (e) { setErro(motivoErro(e.message)) }
   }
 
   return (

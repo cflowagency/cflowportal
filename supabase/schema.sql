@@ -167,7 +167,10 @@ begin
   if p.id is null or not public.pode_ver_cliente(p.cliente_id) then raise exception 'sem acesso'; end if;
   if p.ajuste <> '' then raise exception 'post com ajuste pendente'; end if;
   if p.etapa = 'texto' then
-    update public.posts set etapa = 'design' where id = p_id returning * into p;
+    -- arte antecipada (subida pela admin antes do texto ser aprovado): pula o design
+    update public.posts
+      set etapa = case when coalesce(arte_url, '') <> '' then 'arte' else 'design' end
+      where id = p_id returning * into p;
     insert into public.post_eventos(post_id, cliente_id, tipo, autor_id) values (p_id, p.cliente_id, 'aprovou_texto', auth.uid());
   elsif p.etapa = 'arte' then
     update public.posts set etapa = 'aprovado' where id = p_id returning * into p;

@@ -15,17 +15,24 @@ import Proposta from './pages/Proposta.jsx'
 
 export default function App() {
   const [perfil, setPerfil] = useState(undefined)
+  const [erroSessao, setErroSessao] = useState('')
   const [menu, setMenu] = useState(false)
   const loc = useLocation()
   const nav = useNavigate()
 
-  const carregar = () => api.sessao().then(setPerfil).catch(() => setPerfil(null))
+  // se a sessão guardada estiver quebrada (ex.: expirou) ou o perfil não carregar, limpa e mostra o motivo
+  // na tela de entrar, em vez de voltar em silêncio para o login
+  const carregar = () => api.sessao().then((p) => { if (p) setErroSessao(''); setPerfil(p) }).catch(async (e) => {
+    await api.limparSessao?.()
+    setErroSessao(e?.message || 'erro desconhecido')
+    setPerfil(null)
+  })
   useEffect(() => { carregar(); const s = api.onAuth(() => { esquecer(); carregar() }); return () => s?.unsubscribe?.() }, [])
   useEffect(() => { setMenu(false); window.scrollTo(0, 0) }, [loc.pathname])
 
   if (perfil === undefined) return <Carregando />
   if (loc.pathname === '/nova-senha') return <ToastProvider><Bg /><NovaSenha /></ToastProvider>
-  if (!perfil) return <ToastProvider><Bg /><Login /></ToastProvider>
+  if (!perfil) return <ToastProvider><Bg /><Login erroSessao={erroSessao} /></ToastProvider>
 
   const cliente = perfil.papel === 'cliente'
   const inicio = cliente ? `/c/${perfil.cliente_id}/inicio` : '/'
